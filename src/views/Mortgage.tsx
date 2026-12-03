@@ -53,6 +53,12 @@ export function Mortgage() {
     : [{ key: 'base', label: 'Loan balance', color: 'var(--ink)', width: 2.5 }]
 
   const rows = byYear(shown.months)
+  const baseYears = Math.ceil(base.months.length / 12)
+  const shownYears = Math.ceil(shown.months.length / 12)
+  // The chart is a picture, so its label carries the numbers a sighted reader takes from it.
+  const chartLabel = `Loan balance by year, starting at ${usd(loan)}. Paid off in year ${shownYears}${
+    hasExtra && shownYears !== baseYears ? ` with extra payments, year ${baseYears} on schedule` : ''
+  }. Yearly figures are in the amortization table below.`
 
   return (
     <div className="space-y-5">
@@ -131,7 +137,7 @@ export function Mortgage() {
         {loan > 0 && (
           <>
             <Legend series={series} />
-            <LineChart points={points} series={series} label="Loan balance by year" />
+            <LineChart points={points} series={series} label={chartLabel} />
           </>
         )}
       </Card>
@@ -143,7 +149,8 @@ export function Mortgage() {
               Amortization by year
               <span className="text-[13px] font-normal text-muted">Show</span>
             </summary>
-            <div className="mt-4 overflow-x-auto">
+            {/* Focusable so the table can be scrolled with the keyboard on narrow screens. */}
+            <div tabIndex={0} role="region" aria-label="Amortization by year" className="mt-4 overflow-x-auto">
               <table className="num w-full min-w-[28rem] text-right text-sm">
                 <thead className="text-[13px] text-muted">
                   <tr className="border-b border-line">

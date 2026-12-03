@@ -40,7 +40,13 @@ export function RentVsBuy({ goToMortgage }: { goToMortgage: () => void }) {
         }
       >
         <Legend series={SERIES} />
-        <LineChart points={res.points} series={SERIES} label="Net worth if you buy versus rent, by year" />
+        <LineChart
+          points={res.points}
+          series={SERIES}
+          label={`Net worth if you buy versus rent, by year. After ${years} ${years === 1 ? 'year' : 'years'}, buying ends at ${usd(end.buyNetWorth)} and renting at ${usd(end.rentNetWorth)}. ${
+            res.breakEvenYear === null ? 'Renting stays ahead the whole time.' : `Buying is ahead from year ${res.breakEvenYear}.`
+          } Yearly figures are in the year by year table below.`}
+        />
       </Card>
 
       <Card title="Renting">
@@ -77,7 +83,8 @@ export function RentVsBuy({ goToMortgage }: { goToMortgage: () => void }) {
             Year by year
             <span className="text-[13px] font-normal text-muted">Show</span>
           </summary>
-          <div className="mt-4 overflow-x-auto">
+          {/* Focusable so the table can be scrolled with the keyboard on narrow screens. */}
+          <div tabIndex={0} role="region" aria-label="Year by year" className="mt-4 overflow-x-auto">
             <table className="num w-full min-w-[34rem] text-right text-sm">
               <thead className="text-[13px] text-muted">
                 <tr className="border-b border-line">
