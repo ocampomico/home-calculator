@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties, type PointerEvent } from 'react'
 import { usd, usdCompact } from './ui'
 
 export type Series<K extends string> = { key: K; label: string; color: string; width?: number; dashed?: boolean }
@@ -6,6 +6,12 @@ export type Series<K extends string> = { key: K; label: string; color: string; w
 const W = 640
 const H = 280
 const PAD = { top: 12, right: 12, bottom: 28, left: 56 }
+
+/** Space the popover needs above the chart on phones. With less than this it goes below. */
+const POPOVER_ROOM = 200
+
+/** Slides the marker along the line from one point to the next. */
+const GLIDE = 'transition-transform duration-100 ease-out'
 
 /** Round a maximum up to a tidy axis ceiling with four intervals. */
 function niceMax(max: number): { top: number; ticks: number[] } {
@@ -52,6 +58,7 @@ export function LineChart<K extends string, P extends { year: number } & Record<
   xLabel?: (year: number) => string
 }) {
   const [hover, setHover] = useState<number | null>(null)
+  const [popoverBelow, setPopoverBelow] = useState(false)
   const n = points.length
   const { top, ticks } = niceMax(Math.max(0, ...points.flatMap((p) => series.map((s) => p[s.key]))))
   const x = (i: number) => PAD.left + (n > 1 ? (i / (n - 1)) * (W - PAD.left - PAD.right) : 0)
@@ -60,19 +67,29 @@ export function LineChart<K extends string, P extends { year: number } & Record<
   const everyN = n > 32 ? 10 : n > 12 ? 5 : n > 6 ? 2 : 1
   const h = hover !== null ? points[hover] : null
 
+  const showPointAt = (e: PointerEvent<SVGSVGElement>) => {
+    const box = e.currentTarget.getBoundingClientRect()
+    const px = ((e.clientX - box.left) / box.width) * W
+    const i = Math.round(((px - PAD.left) / (W - PAD.left - PAD.right)) * (n - 1))
+    setHover(Math.min(n - 1, Math.max(0, i)))
+  }
+
   return (
     <div className="relative">
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="w-full touch-none"
+        // pan-y leaves up and down swipes to the page and sideways drags to the chart
+        className="w-full touch-pan-y select-none [-webkit-touch-callout:none]"
         role="img"
         aria-label={label}
-        onPointerMove={(e) => {
-          const box = e.currentTarget.getBoundingClientRect()
-          const px = ((e.clientX - box.left) / box.width) * W
-          const i = Math.round(((px - PAD.left) / (W - PAD.left - PAD.right)) * (n - 1))
-          setHover(Math.min(n - 1, Math.max(0, i)))
+        onPointerDown={(e) => {
+          // Keeps a finger drag going after it slides off the chart
+          if (e.pointerType !== 'mouse') e.currentTarget.setPointerCapture(e.pointerId)
+          setPopoverBelow(e.currentTarget.getBoundingClientRect().top < POPOVER_ROOM)
+          showPointAt(e)
         }}
+        onPointerMove={showPointAt}
+        onPointerCancel={() => setHover(null)}
         onPointerLeave={() => setHover(null)}
       >
         {ticks.map((t) => (
@@ -104,21 +121,35 @@ export function LineChart<K extends string, P extends { year: number } & Record<
         ))}
         {h && hover !== null && (
           <g>
-            <line x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={H - PAD.bottom} stroke="var(--field)" strokeWidth="1" />
+            <line y1={PAD.top} y2={H - PAD.bottom} stroke="var(--field)" strokeWidth="1" className={GLIDE} style={{ transform: `translateX(${x(hover)}px)` }} />
             {series.map((s) => (
-              <circle key={s.key} cx={x(hover)} cy={y(h[s.key])} r="4" fill={s.color} stroke="var(--card)" strokeWidth="2" />
+              <circle
+                key={s.key}
+                r="4"
+                fill={s.color}
+                stroke="var(--card)"
+                strokeWidth="2"
+                className={GLIDE}
+                style={{ transform: `translate(${x(hover)}px, ${y(h[s.key])}px)` }}
+              />
             ))}
           </g>
         )}
       </svg>
+      {/* On phones the popover sits above the chart, clear of the finger. Shifting it by the same
+          percentage as its position keeps it inside the chart from edge to edge. */}
       {h && hover !== null && (
         <div
-          className="num pointer-events-none absolute top-2 z-10 min-w-44 rounded-lg border border-line bg-card px-3 py-2 text-xs shadow-sm"
-          style={hover > n / 2 ? { right: `${100 - (x(hover) / W) * 100 + 2}%` } : { left: `${(x(hover) / W) * 100 + 2}%` }}
+          className={`num pointer-events-none absolute z-10 w-max min-w-44 rounded-lg border border-line bg-card px-3 py-2 text-xs shadow-sm sm:top-2 ${
+            hover > n / 2 ? 'sm:right-[calc(102%-var(--at))]' : 'sm:left-[calc(var(--at)+2%)]'
+          } max-sm:left-(--at) max-sm:max-w-full max-sm:-translate-x-(--at) max-sm:transition-[left,translate] max-sm:duration-100 max-sm:ease-out ${
+            popoverBelow ? 'max-sm:top-full' : 'max-sm:bottom-full'
+          }`}
+          style={{ '--at': `${(x(hover) / W) * 100}%` } as CSSProperties}
         >
           <p className="mb-1 font-medium">{xLabel(h.year)}</p>
           {series.map((s) => (
-            <p key={s.key} className="flex items-center gap-2 whitespace-nowrap">
+            <p key={s.key} className="flex items-center gap-2 sm:whitespace-nowrap">
               <Swatch color={s.color} dashed={s.dashed} />
               {s.label}
               <span className="ml-auto pl-4 font-medium">{usd(h[s.key])}</span>

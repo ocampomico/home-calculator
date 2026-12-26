@@ -134,7 +134,7 @@ export default function App() {
           <div className="lg:mt-auto lg:flex lg:flex-col">
             <ResetInputs />
           </div>
-          <ThemeSwitch storageKey="home-calculator:theme" />
+          <ThemeSwitch />
         </aside>
 
         <div className="min-w-0 pt-2 pb-28 lg:py-8">
