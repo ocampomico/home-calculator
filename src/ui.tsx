@@ -18,9 +18,35 @@ export function formatDate(iso: string, opts: Intl.DateTimeFormatOptions = { wee
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { ...opts, timeZone: 'UTC' })
 }
 
+function Chevron({ className = '' }: { className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" className={`size-4 shrink-0 text-muted transition-transform ${className}`} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+      <path d="m3.5 6 4.5 4.5L12.5 6" />
+    </svg>
+  )
+}
+
+/** Two columns on wide screens. Grids inside cards go by the card's width, not the window's. */
+export function Columns({ children }: { children: ReactNode }) {
+  return <div className="grid gap-5 xl:grid-cols-[23rem_minmax(0,1fr)]">{children}</div>
+}
+
+/** Extra detail inside a card, closed until asked for. */
+export function More({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <details className="group mt-4 border-t border-line pt-3">
+      <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between rounded text-sm text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
+        {label}
+        <Chevron className="group-open:rotate-180" />
+      </summary>
+      {children}
+    </details>
+  )
+}
+
 export function Card({ title, aside, children, className = '' }: { title?: string; aside?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-xl border border-line bg-card p-5 sm:p-6 ${className}`}>
+    <section className={`@container min-w-0 rounded-xl border border-line bg-card p-5 sm:p-6 ${className}`}>
       {(title || aside) && (
         <div className="mb-4 flex items-baseline justify-between gap-3">
           {title && <h2 className="text-[15px] font-semibold tracking-tight">{title}</h2>}
@@ -29,6 +55,34 @@ export function Card({ title, aside, children, className = '' }: { title?: strin
       )}
       {children}
     </section>
+  )
+}
+
+/** A card that stays closed until it is needed. `summary` shows what is inside without opening it. */
+export function Fold({ title, summary, children }: { title: string; summary?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="rounded-xl border border-line bg-card">
+      <details className="group">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-xl p-5 sm:px-6 [&::-webkit-details-marker]:hidden">
+          <div className="min-w-0">
+            <h2 className="text-[15px] font-semibold tracking-tight">{title}</h2>
+            {summary && <p className="mt-0.5 text-[13px] text-muted">{summary}</p>}
+          </div>
+          <Chevron className="group-open:rotate-180" />
+        </summary>
+        <div className="@container mx-5 mb-5 sm:mx-6 sm:mb-6">{children}</div>
+      </details>
+    </section>
+  )
+}
+
+/** Fields that belong together inside a Fold. */
+export function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="border-t border-line py-5 last:pb-0">
+      <h3 className="mb-3 text-sm font-semibold">{title}</h3>
+      {children}
+    </div>
   )
 }
 
@@ -83,7 +137,7 @@ export function Num({
   const id = useId()
   // While focused, show the text being typed; otherwise show the stored value.
   const [draft, setDraft] = useState<string | null>(null)
-  const text = draft ?? (value || disabled ? String(value) : '')
+  const text = draft ?? (value || disabled ? value.toLocaleString('en-US', { maximumFractionDigits: 4 }) : '')
 
   return (
     <FieldShell label={label} hint={hint} id={id}>
@@ -140,13 +194,18 @@ export function Select<T extends string>({
   const id = useId()
   return (
     <FieldShell label={label} hint={hint} id={id}>
-      <select id={id} className={inputCls} value={value} onChange={(e) => onChange(e.target.value as T)}>
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
+      <div className="relative">
+        <select id={id} className={`${inputCls} appearance-none truncate pr-9`} value={value} onChange={(e) => onChange(e.target.value as T)}>
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center">
+          <Chevron />
+        </span>
+      </div>
     </FieldShell>
   )
 }
@@ -222,8 +281,11 @@ export function Disclaimer() {
   return <p className="text-xs text-muted">Results are estimates for planning, not financial, tax, or legal advice.</p>
 }
 
-export function Grid({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">{children}</div>
+const GRIDS = { 3: '@lg:grid-cols-3', 4: '@xl:grid-cols-4', 5: '@lg:grid-cols-3 @4xl:grid-cols-5' }
+
+/** Fields side by side: two to a row on phones, up to `max` where the card has room. */
+export function Grid({ children, max = 3 }: { children: ReactNode; max?: 3 | 4 | 5 }) {
+  return <div className={`grid grid-cols-2 gap-4 ${GRIDS[max]}`}>{children}</div>
 }
 
 /** Percent input over a decimal value: shows 6.5 for 0.065. */

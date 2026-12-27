@@ -49,12 +49,10 @@ export const DEFAULT_INCOME: IncomeInputs = {
 export type TaxSettings = { on: boolean; status: FilingStatus; taxInvestments: boolean }
 const DEFAULT_TAX: TaxSettings = { on: true, status: 'mfj', taxInvestments: true }
 
-/** Null fields follow something else: the Mortgage tab's loan, the latest rate, and 3% of the loan. */
+/** Null fields follow something else: the loan on the first tab, the latest rate, and 3% of the loan. */
 type SavedRefi = Omit<RefiInputs, 'balance' | 'newRate' | 'costs'> & { balance: number | null; newRate: number | null; costs: number | null }
 const DEFAULT_REFI: SavedRefi = { balance: null, rate: 0, yearsLeft: 27, newRate: null, newTermYears: 30, costs: null, yearsStaying: 7 }
 export const REFI_COST_SHARE = 0.03
-
-export type NamedHome = HomeOption & { name: string }
 
 const DEFAULT_PLACE: Place = { state: '', county: '', countyTax: null }
 
@@ -68,8 +66,8 @@ type Saved = {
   place: Place
   tax: TaxSettings
   refi: SavedRefi
-  /** The two homes being compared, or null until one is changed. */
-  homes: [NamedHome, NamedHome] | null
+  /** A second home to compare with the first, or null without one. */
+  other: HomeOption | null
   /** Fields the user typed in. The rest follow the published figures. */
   edited: AutoField[]
 }
@@ -78,11 +76,13 @@ const AUTO: readonly AutoField[] = [...AUTO_HOME, 'incomePerYear', 'rentPerMonth
 /** Rent every first visit used to start with, whatever the home cost. */
 const OLD_EXAMPLE_RENT = 3_800
 
-const isHome = (h: unknown): h is NamedHome =>
-  !!h && typeof h === 'object' && ['price', 'downPct', 'propertyTaxRate', 'insurancePerYear', 'hoaPerMonth'].every((k) => typeof (h as Record<string, unknown>)[k] === 'number') && typeof (h as NamedHome).name === 'string'
+const isHome = (h: unknown): h is HomeOption =>
+  !!h && typeof h === 'object' && ['price', 'downPct', 'propertyTaxRate', 'insurancePerYear', 'hoaPerMonth'].every((k) => typeof (h as Record<string, unknown>)[k] === 'number')
 
 export function hydrate(raw: unknown): Saved {
-  const s = (raw && typeof raw === 'object' ? raw : {}) as Partial<Saved>
+  // Saves used to hold a pair of homes apart from the main one.
+  const s = (raw && typeof raw === 'object' ? raw : {}) as Partial<Saved> & { homes?: unknown[] }
+  const other = s.other ?? (Array.isArray(s.homes) ? s.homes[1] : null)
   const home = { ...DEFAULT_HOME, ...s.home }
   // Older saves don't say what was typed. Anything that differs from the old example values was.
   const edited = Array.isArray(s.edited) ? s.edited.filter((f) => AUTO.includes(f)) : AUTO_HOME.filter((f) => home[f] !== DEFAULT_HOME[f])
@@ -99,7 +99,7 @@ export function hydrate(raw: unknown): Saved {
     place,
     tax: { ...DEFAULT_TAX, ...s.tax },
     refi: { ...DEFAULT_REFI, ...s.refi },
-    homes: Array.isArray(s.homes) && s.homes.length === 2 && s.homes.every(isHome) ? s.homes : null,
+    other: isHome(other) ? other : null,
     edited,
   }
 }
@@ -113,7 +113,7 @@ function load(): Saved {
   }
 }
 
-type Store = Omit<Saved, 'edited' | 'refi' | 'homes'> & {
+type Store = Omit<Saved, 'edited' | 'refi'> & {
   /** What the tax rules need, or null when taxes are switched off. */
   taxInputs: TaxInputs | null
   setTax: (patch: Partial<TaxSettings>) => void
@@ -121,8 +121,7 @@ type Store = Omit<Saved, 'edited' | 'refi' | 'homes'> & {
   refi: RefiInputs
   savedRefi: SavedRefi
   setRefi: (patch: Partial<SavedRefi>) => void
-  homes: [NamedHome, NamedHome]
-  setHomes: (homes: [NamedHome, NamedHome] | null) => void
+  setOther: (home: HomeOption | null) => void
   /** The PMI rate as typed, before it is cleared for 20% down. */
   pmiRate: number
   /** Take income, state, debt payments, and filing status from Finance Playbook. */
@@ -132,7 +131,7 @@ type Store = Omit<Saved, 'edited' | 'refi' | 'homes'> & {
   figures: PlaceFigures
   /** The suggested price and the down payment that goes with it. */
   comfortable: Affordable
-  /** Put the suggested price and its down payment in the Mortgage tab. */
+  /** Make the suggested price and its down payment the home being looked at. */
   applyComfortable: () => void
   isEdited: (field: AutoField) => boolean
   /** Forget what was typed and go back to the published figure. */
@@ -178,15 +177,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     newRate: saved.refi.newRate ?? latestRate(saved.refi.newTermYears, rates),
     costs: saved.refi.costs ?? Math.round(balance * REFI_COST_SHARE),
   }
-  const option = (name: string): NamedHome => ({
-    name,
-    price: home.price,
-    downPct: home.downPct,
-    propertyTaxRate: home.propertyTaxRate,
-    insurancePerYear: home.insurancePerYear,
-    hoaPerMonth: home.hoaPerMonth,
-  })
-  const homes = saved.homes ?? [option('Home A'), option('Home B')]
 
   const markEdited = (edited: AutoField[], patch: object) => [...new Set([...edited, ...AUTO.filter((f) => f in patch)])]
 
@@ -198,8 +188,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     refi,
     savedRefi: saved.refi,
     setRefi: (patch) => setSaved((s) => ({ ...s, refi: { ...s.refi, ...patch } })),
-    homes,
-    setHomes: (next) => setSaved((s) => ({ ...s, homes: next })),
+    setOther: (next) => setSaved((s) => ({ ...s, other: next })),
     pmiRate: saved.home.pmiRate,
     usePlaybook: (p) =>
       setSaved((s) => ({

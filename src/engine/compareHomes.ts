@@ -17,7 +17,7 @@ export type HomeCost = {
 }
 
 export function homeCost(shared: HomeInputs, option: HomeOption, r: RentInputs, income: IncomeInputs): HomeCost {
-  // PMI only applies under 20% down, and the shared rate may have been cleared for the Mortgage tab's own down payment.
+  // PMI only applies under 20% down, and the shared rate may have been cleared for the first home's down payment.
   const home = { ...shared, ...option, pmiRate: option.downPct >= 0.2 ? 0 : shared.pmiRate }
   const { points, upfront } = rentVsBuy(home, r)
   const paid = upfront + points.reduce((s, p) => s + p.buyCostYear, 0)

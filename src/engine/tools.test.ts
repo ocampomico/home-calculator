@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { hydrate } from '../state'
 import { homeCost } from './compareHomes'
-import { findFlips } from './flips'
+import { findFlips, tieRent } from './flips'
 import { rentVsBuy, type HomeInputs, type RentInputs } from './mortgage'
 import { readPlaybook } from './playbook'
 import { rateToPayOff, refinance, type RefiInputs } from './refinance'
@@ -52,11 +52,28 @@ describe('findFlips', () => {
         const past = id === 'years' ? at : at + (at - now) * 1e-3
         const short = id === 'years' ? at - Math.sign(at - now) : at - (at - now) * 1e-3
         const run = (v: number) =>
-          (id === 'rate' ? ahead({ ...home, rate: v }, rent, t) : ahead(home, { ...rent, [id === 'rent' ? 'rentPerMonth' : id]: v }, t)) >= 0
+          (id === 'rate' ? ahead({ ...home, rate: v }, rent, t) : ahead(home, { ...rent, [id]: v }, t)) >= 0
         expect(run(past)).toBe(!today)
         expect(run(short)).toBe(today)
       }
     }
+  })
+})
+
+describe('tieRent', () => {
+  it('is the rent where the two sides meet', () => {
+    for (const t of [null, tax]) {
+      const tie = tieRent(home, rent, t)!
+      expect(Math.abs(ahead(home, { ...rent, rentPerMonth: tie }, t))).toBeLessThan(5)
+      expect(ahead(home, { ...rent, rentPerMonth: tie * 0.95 }, t)).toBeLessThan(0)
+      expect(ahead(home, { ...rent, rentPerMonth: tie * 1.05 }, t)).toBeGreaterThan(0)
+    }
+  })
+
+  it('says when no rent changes the answer', () => {
+    const spend = { ...rent, monthlyInvest: { unit: 'share' as const, value: 0 } }
+    expect(tieRent(home, { ...spend, upfrontInvest: { unit: 'share', value: 0 } }, null)).toBe(0)
+    expect(tieRent(home, { ...spend, appreciation: 0, years: 5 }, null)).toBeNull()
   })
 })
 
@@ -116,7 +133,12 @@ describe('saves from before these features', () => {
     const s = hydrate({ home: { price: 650_000 } })
     expect(s.home.price).toBe(650_000)
     expect(s.tax.on).toBe(true)
-    expect(s.homes).toBeNull()
-    expect(hydrate({ homes: [{ name: 'A' }, null] }).homes).toBeNull()
+    expect(s.other).toBeNull()
+  })
+
+  it('keeps the second home of an older comparison', () => {
+    const second = { name: 'B', price: 500_000, downPct: 0.2, propertyTaxRate: 0.01, insurancePerYear: 1_500, hoaPerMonth: 90 }
+    expect(hydrate({ homes: [second, second] }).other?.price).toBe(500_000)
+    for (const homes of [[{ name: 'A' }, null], 'x', []]) expect(hydrate({ homes }).other).toBeNull()
   })
 })
