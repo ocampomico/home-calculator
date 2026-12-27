@@ -3,6 +3,8 @@ import { Legend, LineChart, type Series } from '../chart'
 import { leastToInvest, monthlySaved, portionOf, rentVsBuy, type Portion } from '../engine/mortgage'
 import { findFlips, type Flip } from '../engine/flips'
 import { HOME_EXCLUSION, TAX_TABLES_YEAR, type FilingStatus } from '../engine/taxes'
+import { mismatch } from '../engine/latest'
+import { RentField } from '../fields'
 import { STATES, useStore } from '../state'
 import { Card, Grid, Hero, Num, Pct, Select, Toggle, usd } from '../ui'
 
@@ -132,11 +134,12 @@ const STATUSES: { value: FilingStatus; label: string }[] = [
 ]
 
 export function RentVsBuy({ goToMortgage }: { goToMortgage: () => void }) {
-  const { home, setHome, rent, setRent, figures, income, place, tax, setTax, taxInputs } = useStore()
+  const { home, setHome, rent, setRent, figures, income, place, tax, setTax, taxInputs, isEdited } = useStore()
   const res = useMemo(() => rentVsBuy(home, rent, taxInputs), [home, rent, taxInputs])
   const end = res.points.at(-1)!
   const gap = end.buyNetWorth - end.rentNetWorth
   const years = Math.round(rent.years)
+  const odd = mismatch(rent.rentPerMonth, home.price)
   const first = monthlySaved(res.points[1])
   const latest = monthlySaved(end)
   const least = useMemo(() => (gap < 0 ? leastToInvest(home, rent, taxInputs) : 0), [gap, home, rent, taxInputs])
@@ -155,6 +158,13 @@ export function RentVsBuy({ goToMortgage }: { goToMortgage: () => void }) {
             : res.breakEvenYear === 1
               ? 'Buying is ahead from the first year.'
               : `Buying pulls ahead in year ${res.breakEvenYear}. Sell before that and renting would have been better.`}
+        </p>
+        <p className="mt-3 border-t border-line pt-3 text-sm">
+          {odd
+            ? `Check that these are similar homes: ${usd(rent.rentPerMonth)} a month is ${odd === 'rent' ? 'a lot' : 'very little'} for a ${usd(home.price)} home. If they aren't alike, the answer won't mean much.`
+            : isEdited('rentPerMonth')
+              ? `Compares ${usd(rent.rentPerMonth)} a month in rent with a ${usd(home.price)} home.`
+              : `Compares the median rent for ${figures.name}, ${usd(rent.rentPerMonth)}, with a ${usd(home.price)} home. Enter what a similar home rents for, since most rentals are smaller.`}
         </p>
       </Hero>
 
@@ -233,7 +243,7 @@ export function RentVsBuy({ goToMortgage }: { goToMortgage: () => void }) {
 
       <Card title="Renting">
         <Grid>
-          <Num label="Rent" prefix="$" suffix="/mo" value={rent.rentPerMonth} onChange={(rentPerMonth) => setRent({ rentPerMonth })} hint={`Median for ${figures.name}: ${usd(figures.rent)}`} />
+          <RentField />
           <Num label="Renters insurance" prefix="$" suffix="/mo" value={rent.rentersInsurancePerMonth} onChange={(rentersInsurancePerMonth) => setRent({ rentersInsurancePerMonth })} />
           <Pct label="Rent increase" value={rent.rentGrowth} onChange={(rentGrowth) => setRent({ rentGrowth })} max={20} hint="Per year" />
         </Grid>
@@ -241,6 +251,7 @@ export function RentVsBuy({ goToMortgage }: { goToMortgage: () => void }) {
 
       <Card title="Buying">
         <Grid>
+          <Num label="Home price" prefix="$" value={home.price} onChange={(price) => setHome({ price })} hint="Same as on Mortgage" />
           <Pct label="Home appreciation" value={rent.appreciation} onChange={(appreciation) => setRent({ appreciation })} max={20} hint={`Per year. Past 30 years in ${figures.name}: ${(figures.growth * 100).toFixed(1)}%`} />
           <Pct label="Maintenance" value={rent.maintenanceRate} onChange={(maintenanceRate) => setRent({ maintenanceRate })} max={10} hint="Per year, of home value" />
           <Pct label="Closing costs" value={home.closingPct} onChange={(closingPct) => setHome({ closingPct })} max={10} hint={`${usd(home.price * home.closingPct)} at purchase`} />

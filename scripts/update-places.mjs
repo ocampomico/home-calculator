@@ -66,7 +66,7 @@ const FHFA = 'https://www.fhfa.gov/hpi/download/quarterly_datasets'
 const [tax1, value1, rent1, income1, premium1, tax5, value5, geo, hpiState, hpiUs, boe] = await Promise.all([
   table(ACS1, 1, 'b25103'),
   table(ACS1, 1, 'b25077'),
-  table(ACS1, 1, 'b25064'),
+  table(ACS1, 1, 'b25058'),
   table(ACS1, 1, 'b19013'),
   table(ACS1, 1, 'b25141'),
   table(ACS5, 5, 'b25103'),
@@ -92,7 +92,7 @@ const place = (id, area) => ({
   propertyTax: taxRate(tax1.get(id), value1.get(id)),
   insurance: medianPremium(premium1.get(id)),
   income: income1.get(id).B19013_E001,
-  rent: rent1.get(id).B25064_E001,
+  rent: rent1.get(id).B25058_E001, // without utilities, which owners pay too
   growth: area,
 })
 

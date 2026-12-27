@@ -74,6 +74,24 @@ export function InsuranceField() {
   )
 }
 
+export function RentField() {
+  const { rent, setRent, latest, figures } = useStore()
+  return (
+    <Num
+      label="Rent"
+      prefix="$"
+      suffix="/mo"
+      value={rent.rentPerMonth}
+      onChange={(rentPerMonth) => setRent({ rentPerMonth })}
+      hint={
+        <Source field="rentPerMonth" latest={`the median, ${usd(latest.rentPerMonth)}`}>
+          Median for {figures.name}, without utilities
+        </Source>
+      }
+    />
+  )
+}
+
 export function PriceField() {
   const { home, setHome, comfortable, applyComfortable } = useStore()
   return (

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import counties from '../data/counties.json'
 import places from '../data/places.json'
 import rates from '../data/rates.json'
-import { DEFAULT_HOME, DEFAULT_INCOME, hydrate } from '../state'
-import { fillInputs, latestFigures, latestRate, type Place } from './latest'
+import { DEFAULT_HOME, DEFAULT_INCOME, DEFAULT_RENT, hydrate } from '../state'
+import { fillInputs, fillRent, latestFigures, latestRate, mismatch, type Place } from './latest'
 
 const RATES = { asOf: '2026-12-24', fixed30: 7.2, fixed15: 6.6 }
 const LA: Place = { state: 'CA', county: 'Los Angeles County', countyTax: 0.0118 }
@@ -72,5 +72,26 @@ describe('data files', () => {
     expect(Object.keys(counties).sort()).toEqual(Object.keys(places.states).sort())
     for (const [, rate] of Object.values(counties).flat() as [string, number][]) expect(rate).toBeLessThan(0.04)
     expect(rates.fixed30).toBeGreaterThan(1)
+  })
+})
+
+describe('rent', () => {
+  it('follows the area median until one is typed', () => {
+    expect(fillRent(DEFAULT_RENT, [], latest).rentPerMonth).toBe(places.states.CA.rent)
+    expect(fillRent({ ...DEFAULT_RENT, rentPerMonth: 2_900 }, ['rentPerMonth'], latest).rentPerMonth).toBe(2_900)
+  })
+
+  it('drops the old $3,800 example from saves and keeps anything else', () => {
+    const edited = (rentPerMonth: number, saved: string[] = []) => hydrate({ rent: { ...DEFAULT_RENT, rentPerMonth }, edited: saved }).edited
+    expect(edited(3_800)).toEqual([])
+    expect(edited(3_800, ['rentPerMonth'])).toEqual(['rentPerMonth'])
+    expect(edited(2_900)).toEqual(['rentPerMonth'])
+    expect(edited(0)).toEqual([])
+  })
+
+  it('spots a rent and a price that are not for similar homes', () => {
+    expect(mismatch(3_800, 298_000)).toBe('rent')
+    expect(mismatch(1_500, 900_000)).toBe('price')
+    expect([mismatch(1_700, 298_000), mismatch(4_000, 888_000), mismatch(0, 500_000)]).toEqual([null, null, null])
   })
 })

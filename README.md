@@ -32,7 +32,7 @@ Simulates both paths month by month over a chosen number of years (10 by default
 - Income taxes are counted on both sides and can be switched off: the tax an owner saves by deducting mortgage interest and property tax, and the tax on investment gains and the home sale.
 - Lists the closest rent, stay, appreciation, return, or mortgage rate that would change the answer.
 - Buying costs: loan payment, PMI, property tax on the assessed value, insurance and HOA, and maintenance (1% of the home's value per year).
-- Renting costs: rent ($3,800 a month by default, with the area median shown as a hint) and renter's insurance ($20 a month).
+- Renting costs: rent (the area median, without utilities, until you type yours) and renter's insurance ($20 a month).
 - Default growth rates: rent 3% a year, home value 3.5%, insurance and HOA 3%, investments 7%. Rent, property tax, and the fixed costs step up once a year; home value and investments grow monthly.
 - Whichever side has cheaper housing that month can invest the difference, and the renter can invest the down payment and closing costs on day one. Two settings, in percent or dollars, control how much is invested. What is not invested counts as spent and is left out of net worth, and a table shows how much that is.
 - Net worth for buying is the home value minus the loan balance minus 6% selling costs, plus any investments. Net worth for renting is the investment balance. Both are after the tax due on selling, when taxes are on.
@@ -49,7 +49,7 @@ Whether a new rate earns back its closing costs (3% of the loan until you enter 
 
 ### Filled-in figures
 
-Mortgage rate, property tax by state and county, home insurance, and median income come from public data. Each shows its source, can be typed over, and can be restored.
+Mortgage rate, property tax by state and county, home insurance, rent, and median income come from public data. Each shows its source, can be typed over, and can be restored.
 
 - The rate is the latest Freddie Mac weekly average: the 30 year rate for terms over 15 years, the 15 year rate otherwise.
 - With no state picked, the US averages are used.
