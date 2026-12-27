@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { amortize, byYear, firstMonth, monthlyPI, PMI_DROP_LTV, rentVsBuy, type HomeInputs, type RentInputs } from './mortgage'
+import { amortize, byYear, firstMonth, monthlyPI, PMI_DROP_LTV, leastToInvest, rentVsBuy, type HomeInputs, type RentInputs } from './mortgage'
+
+const share = (value: number) => ({ unit: 'share' as const, value })
+const dollars = (value: number) => ({ unit: 'dollars' as const, value })
 
 const home: HomeInputs = {
   price: 400_000,
@@ -25,6 +28,8 @@ const rent: RentInputs = {
   costGrowth: 0.03,
   sellingPct: 0.06,
   years: 30,
+  upfrontInvest: share(1),
+  monthlyInvest: share(1),
 }
 
 describe('monthlyPI', () => {
@@ -95,6 +100,45 @@ describe('rentVsBuy', () => {
 
   it('never breaks even when rent is nearly free and homes do not appreciate', () => {
     expect(rentVsBuy(home, { ...rent, rentPerMonth: 100, appreciation: 0 }).breakEvenYear).toBeNull()
+  })
+
+  it('finds the least a renter has to invest each month to stay ahead', () => {
+    // In the second case rent overtakes the cost of owning, so the owner invests in the later years
+    const cases = [
+      { rentPerMonth: 1_500, appreciation: 0.05, years: 10 },
+      { upfrontInvest: share(0.7), rentPerMonth: 1_200, rentGrowth: 0.08, appreciation: 0.02, years: 15 },
+    ]
+    for (const patch of cases)
+      for (const all of [share(1), dollars(5_000)]) {
+        const r = { ...rent, ...patch, monthlyInvest: all }
+        const least = leastToInvest(home, r)
+        expect(least).toBeGreaterThan(0)
+        expect(least).toBeLessThan(all.value)
+        const end = rentVsBuy(home, { ...r, monthlyInvest: { ...all, value: least } }).points.at(-1)!
+        expect(end.rentNetWorth).toBeCloseTo(end.buyNetWorth, 2)
+      }
+  })
+
+  it('needs nothing each month when the upfront money is enough', () => {
+    expect(leastToInvest(home, { ...rent, rentPerMonth: 100, appreciation: 0, years: 10 })).toBe(0)
+  })
+
+  it('splits what is freed up between investing and spending', () => {
+    const run = (patch: Partial<RentInputs>) => rentVsBuy(home, { ...rent, rentPerMonth: 1_500, investReturn: 0, years: 10, ...patch })
+    const net = (r: ReturnType<typeof run>) => r.points.at(-1)!.rentNetWorth
+    const all = run({})
+    expect(all.rentSpent).toBe(0)
+    const half = run({ upfrontInvest: share(0.25), monthlyInvest: share(0.5) })
+    expect(net(half)).toBeCloseTo(108_000 * 0.25 + (net(all) - 108_000) * 0.5, 4)
+    const fixed = run({ upfrontInvest: dollars(50_000), monthlyInvest: dollars(400) })
+    expect(net(fixed)).toBeCloseTo(50_000 + 400 * 120, 4)
+    // Invested and spent add up to everything that was freed up
+    for (const r of [half, fixed]) expect(net(r) + r.rentSpent).toBeCloseTo(net(all), 4)
+  })
+
+  it('never invests more dollars than were freed up', () => {
+    const big = rentVsBuy(home, { ...rent, upfrontInvest: dollars(9_000_000), monthlyInvest: dollars(9_000_000) })
+    expect(big).toEqual(rentVsBuy(home, rent))
   })
 
   it('caps assessed value growth under Prop 13', () => {

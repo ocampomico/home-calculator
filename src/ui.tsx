@@ -44,7 +44,7 @@ export function Hero({ label, children, className = '', live }: { label: string;
 
 const inputCls = 'num h-10 w-full min-w-0 rounded-lg border border-field bg-card px-3 text-[15px] text-ink placeholder:text-muted/60'
 
-function FieldShell({ label, hint, id, children }: { label: string; hint?: string; id: string; children: ReactNode }) {
+function FieldShell({ label, hint, id, children }: { label: string; hint?: ReactNode; id: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
       <label htmlFor={id} className="mb-1.5 block text-[13px] font-medium text-muted">
@@ -52,9 +52,9 @@ function FieldShell({ label, hint, id, children }: { label: string; hint?: strin
       </label>
       {children}
       {hint && (
-        <p id={`${id}-hint`} className="mt-1 text-xs text-muted">
+        <div id={`${id}-hint`} className="mt-1 text-xs text-muted">
           {hint}
-        </p>
+        </div>
       )}
     </div>
   )
@@ -69,19 +69,21 @@ export function Num({
   suffix,
   hint,
   max,
+  disabled,
 }: {
   label: string
   value: number
   onChange: (n: number) => void
   prefix?: string
   suffix?: string
-  hint?: string
+  hint?: ReactNode
   max?: number
+  disabled?: boolean
 }) {
   const id = useId()
   // While focused, show the text being typed; otherwise show the stored value.
   const [draft, setDraft] = useState<string | null>(null)
-  const text = draft ?? (value ? String(value) : '')
+  const text = draft ?? (value || disabled ? String(value) : '')
 
   return (
     <FieldShell label={label} hint={hint} id={id}>
@@ -92,9 +94,10 @@ export function Num({
           type="text"
           inputMode="decimal"
           autoComplete="off"
+          disabled={disabled}
           placeholder="0"
           aria-describedby={hint ? `${id}-hint` : undefined}
-          className={`${inputCls} ${prefix ? 'pl-7' : ''} ${suffix ? 'pr-8' : ''}`}
+          className={`${inputCls} disabled:opacity-60 ${prefix ? 'pl-7' : ''} ${suffix ? 'pr-8' : ''}`}
           value={text}
           onFocus={() => setDraft(value ? String(value) : '')}
           onBlur={() => setDraft(null)}
@@ -224,6 +227,6 @@ export function Grid({ children }: { children: ReactNode }) {
 }
 
 /** Percent input over a decimal value: shows 6.5 for 0.065. */
-export function Pct({ label, value, onChange, hint, max = 100 }: { label: string; value: number; onChange: (n: number) => void; hint?: string; max?: number }) {
-  return <Num label={label} value={+(value * 100).toFixed(4)} onChange={(v) => onChange(v / 100)} suffix="%" hint={hint} max={max} />
+export function Pct({ label, value, onChange, hint, max = 100, disabled }: { label: string; value: number; onChange: (n: number) => void; hint?: ReactNode; max?: number; disabled?: boolean }) {
+  return <Num label={label} value={+(value * 100).toFixed(4)} onChange={(v) => onChange(v / 100)} suffix="%" hint={hint} max={max} disabled={disabled} />
 }
