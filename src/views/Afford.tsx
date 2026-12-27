@@ -1,5 +1,5 @@
 import { incomeNeeded } from '../engine/afford'
-import { AverageButtons, DownCashField, IncomeField, InsuranceField, PlaceFields, PropertyTaxField, RateField, Sources } from '../fields'
+import { AverageButtons, DownCashField, IncomeField, InsuranceField, PlaceFields, PlaybookButton, PropertyTaxField, RateField, Sources } from '../fields'
 import { useStore } from '../state'
 import { Button, Card, Grid, Hero, Num, Pct, usd } from '../ui'
 
@@ -20,6 +20,7 @@ export function Afford({ goToMortgage }: { goToMortgage: () => void }) {
           <Num label="Other debt payments" prefix="$" suffix="/mo" value={income.debtPerMonth} onChange={(debtPerMonth) => setIncome({ debtPerMonth })} hint="Cars, student loans, card minimums" />
           <DownCashField />
         </Grid>
+        <PlaybookButton />
       </Card>
 
       <Hero label="Comfortable home price" live>

@@ -3,13 +3,17 @@ import { StoreProvider, useStore } from './state'
 import { ThemeSwitch } from './theme'
 import { Disclaimer } from './ui'
 import { Afford } from './views/Afford'
+import { Homes } from './views/Homes'
 import { Mortgage } from './views/Mortgage'
+import { Refinance } from './views/Refinance'
 import { RentVsBuy } from './views/RentVsBuy'
 
 const TABS = [
   { id: 'afford', label: 'Affordability', blurb: 'Start with your income to get a home price you can live with.' },
   { id: 'mortgage', label: 'Mortgage', blurb: 'Your monthly payment, when PMI ends, and what extra payments save.' },
   { id: 'rentvsbuy', label: 'Rent vs Buy', blurb: 'Which puts you further ahead, and how long you need to stay for buying to win.' },
+  { id: 'homes', label: 'Compare homes', blurb: 'Two homes side by side, from the monthly payment to what each costs in the end.' },
+  { id: 'refinance', label: 'Refinance', blurb: 'Whether a lower rate is worth the closing costs, and when it pays them back.' },
 ] as const
 
 type TabId = (typeof TABS)[number]['id']
@@ -122,7 +126,7 @@ export default function App() {
                         e.preventDefault()
                         goTo(t.id)
                       }}
-                      className={`flex min-h-14 items-center justify-center border-t-2 text-xs lg:min-h-0 lg:justify-start lg:rounded-lg lg:border-0 lg:px-3 lg:py-2 lg:text-sm ${
+                      className={`flex min-h-14 items-center justify-center border-t-2 text-center text-[11px] leading-tight max-[359px]:text-[9px] lg:min-h-0 lg:justify-start lg:text-left lg:rounded-lg lg:border-0 lg:px-3 lg:py-2 lg:text-sm ${
                         on ? 'border-ink font-semibold text-ink lg:bg-accent-soft lg:font-medium' : 'border-transparent text-muted hover:text-ink'
                       }`}
                     >
@@ -150,6 +154,8 @@ export default function App() {
             {tab === 'mortgage' && <Mortgage />}
             {tab === 'afford' && <Afford goToMortgage={() => goTo('mortgage')} />}
             {tab === 'rentvsbuy' && <RentVsBuy goToMortgage={() => goTo('mortgage')} />}
+            {tab === 'homes' && <Homes goToMortgage={() => goTo('mortgage')} />}
+            {tab === 'refinance' && <Refinance />}
           </main>
 
           <footer className="mt-8 max-w-4xl space-y-1">

@@ -1,8 +1,10 @@
-import { useMemo } from 'react'
+import { useDeferredValue, useMemo } from 'react'
 import { Legend, LineChart, type Series } from '../chart'
 import { leastToInvest, monthlySaved, portionOf, rentVsBuy, type Portion } from '../engine/mortgage'
-import { useStore } from '../state'
-import { Card, Grid, Hero, Num, Pct, Toggle, usd } from '../ui'
+import { findFlips, type Flip } from '../engine/flips'
+import { HOME_EXCLUSION, TAX_TABLES_YEAR, type FilingStatus } from '../engine/taxes'
+import { STATES, useStore } from '../state'
+import { Card, Grid, Hero, Num, Pct, Select, Toggle, usd } from '../ui'
 
 const SERIES: Series<'buyNetWorth' | 'rentNetWorth'>[] = [
   { key: 'buyNetWorth', label: 'Buy: home equity after selling costs, plus investments', color: 'var(--series-1)', width: 2.5 },
@@ -72,15 +74,72 @@ function PortionField({ label, total, value, onChange, suffix, when }: { label: 
   )
 }
 
+const percent = (n: number) => `${+(n * 100).toFixed(1)}%`
+
+const LEVERS: Record<Flip['id'], { label: string; show: (n: number) => string }> = {
+  rent: { label: 'Rent', show: (n) => `${usd(n)} a month` },
+  years: { label: 'Years before selling', show: (n) => `${n} ${n === 1 ? 'year' : 'years'}` },
+  appreciation: { label: 'Home appreciation', show: (n) => `${percent(n)} a year` },
+  investReturn: { label: 'Investment return', show: (n) => `${percent(n)} a year` },
+  rate: { label: 'Mortgage rate', show: percent },
+}
+
+/** The closest change to each input that would hand the win to the other side. */
+function FlipCard({ winner }: { winner: 'Buying' | 'Renting' }) {
+  const { home, rent, taxInputs } = useStore()
+  // Hundreds of runs, so typing stays ahead of it.
+  const inputs = useDeferredValue(useMemo(() => ({ home, rent, taxInputs }), [home, rent, taxInputs]))
+  const flips = useMemo(() => findFlips(inputs.home, inputs.rent, inputs.taxInputs), [inputs])
+  const found = flips.filter((f) => f.at !== null)
+  const stuck = flips.filter((f) => f.at === null)
+  const loser = winner === 'Buying' ? 'renting' : 'buying'
+  return (
+    <Card title="What would change the answer?">
+      {found.length > 0 && (
+        <>
+          <p className="mb-2 text-sm text-muted">Any one of these, on its own, would put {loser} ahead.</p>
+          <dl className="num divide-y divide-line text-sm">
+            {found.map((f) => (
+              <div key={f.id} className="flex items-baseline justify-between gap-3 py-2">
+                <dt>
+                  {LEVERS[f.id].label}
+                  <span className="block text-xs text-muted">Now {LEVERS[f.id].show(f.now)}</span>
+                </dt>
+                <dd className="text-right font-medium">
+                  {f.id === 'years' ? '' : f.at! > f.now ? 'Above ' : 'Below '}
+                  {LEVERS[f.id].show(f.at!)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
+      {stuck.length > 0 && (
+        <p className={`text-sm text-muted ${found.length > 0 ? 'mt-3 border-t border-line pt-3' : ''}`}>
+          {found.length > 0 ? 'No realistic change to ' : `${winner} stays ahead whatever you do to `}
+          {new Intl.ListFormat('en-US', { type: 'disjunction' }).format(stuck.map((f) => LEVERS[f.id].label.toLowerCase()))}
+          {found.length > 0 ? ' would change it alone.' : ' alone.'}
+        </p>
+      )}
+    </Card>
+  )
+}
+
+const STATUSES: { value: FilingStatus; label: string }[] = [
+  { value: 'single', label: 'Single' },
+  { value: 'mfj', label: 'Married filing jointly' },
+  { value: 'hoh', label: 'Head of household' },
+]
+
 export function RentVsBuy({ goToMortgage }: { goToMortgage: () => void }) {
-  const { home, setHome, rent, setRent, figures } = useStore()
-  const res = useMemo(() => rentVsBuy(home, rent), [home, rent])
+  const { home, setHome, rent, setRent, figures, income, place, tax, setTax, taxInputs } = useStore()
+  const res = useMemo(() => rentVsBuy(home, rent, taxInputs), [home, rent, taxInputs])
   const end = res.points.at(-1)!
   const gap = end.buyNetWorth - end.rentNetWorth
   const years = Math.round(rent.years)
   const first = monthlySaved(res.points[1])
   const latest = monthlySaved(end)
-  const least = useMemo(() => (gap < 0 ? leastToInvest(home, rent) : 0), [gap, home, rent])
+  const least = useMemo(() => (gap < 0 ? leastToInvest(home, rent, taxInputs) : 0), [gap, home, rent, taxInputs])
   const cheaper = (saved: number) => (saved >= 0 ? 'What renting saves you' : 'What owning saves you')
   const spent = [res.rentSpent > 0.5 && `${usd(res.rentSpent)} if you rent`, res.buySpent > 0.5 && `${usd(res.buySpent)} if you buy`].filter(Boolean).join(' and ')
 
@@ -98,6 +157,8 @@ export function RentVsBuy({ goToMortgage }: { goToMortgage: () => void }) {
               : `Buying pulls ahead in year ${res.breakEvenYear}. Sell before that and renting would have been better.`}
         </p>
       </Hero>
+
+      <FlipCard winner={gap >= 0 ? 'Buying' : 'Renting'} />
 
       <Card title="Money to invest or spend" aside="Whole household">
         <p className="mb-4 text-sm text-muted">What the cheaper choice frees up. Pick how much of it you would invest, and the rest is yours to spend.</p>
@@ -198,6 +259,38 @@ export function RentVsBuy({ goToMortgage }: { goToMortgage: () => void }) {
         </Grid>
       </Card>
 
+      <Card title="Income taxes" aside="Estimate">
+        <Toggle label="Count income taxes on both sides" checked={tax.on} onChange={(on) => setTax({ on })} />
+        {tax.on && (
+          <>
+            <div className="mt-3">
+              <Grid>
+                <Select<FilingStatus> label="Filing status" value={tax.status} options={STATUSES} onChange={(status) => setTax({ status })} hint={`${usd(income.incomePerYear)} household income, set on Affordability`} />
+              </Grid>
+            </div>
+            <div className="mt-2">
+              <Toggle label="Investments are in a taxable account, not a 401(k) or IRA" checked={tax.taxInvestments} onChange={(taxInvestments) => setTax({ taxInvestments })} />
+            </div>
+            <dl className="num mt-3 divide-y divide-line border-t border-line text-sm">
+              {[
+                ['Saved by owning, year 1', 'From deducting mortgage interest and property tax', res.points[1].taxSavedYear],
+                [`Due if you sell in year ${years}`, `On home profit above ${usd(HOME_EXCLUSION[tax.status])}${tax.taxInvestments ? ' and any investment gains' : ''}`, end.buyExitTax],
+                [`Due if you rented and cash out in year ${years}`, tax.taxInvestments ? 'On investment gains' : 'Nothing, since the account is not taxable', end.rentExitTax],
+              ].map(([label, note, amount]) => (
+                <div key={label as string} className="flex items-baseline justify-between gap-3 py-2">
+                  <dt>
+                    {label}
+                    <span className="block text-xs text-muted">{note}</span>
+                  </dt>
+                  <dd className="font-medium">{usd(amount as number)}</dd>
+                </div>
+              ))}
+            </dl>
+            {res.points[1].taxSavedYear < 1 && <p className="mt-2 text-xs text-muted">Your interest and property tax don't add up to more than the standard deduction, so owning saves no income tax in year 1.</p>}
+          </>
+        )}
+      </Card>
+
       <Card>
         <details>
           <summary className="flex cursor-pointer items-center justify-between text-[15px] font-semibold tracking-tight">
@@ -240,12 +333,20 @@ export function RentVsBuy({ goToMortgage }: { goToMortgage: () => void }) {
             Each month, whoever has the cheaper housing invests {rent.monthlyInvest.unit === 'dollars' ? `up to ${usd(rent.monthlyInvest.value)}` : `${Math.round(rent.monthlyInvest.value * 100)}%`} of the difference and spends the rest.
           </li>
           <li>The renter invests {usd(portionOf(res.upfront, rent.upfrontInvest))} on day one. Buying takes {usd(res.upfront)} up front for the down payment and closing costs.</li>
-          <li>Investments are treated alike whether they sit in a 401(k), an IRA, or a brokerage account.</li>
           <li>Owning costs are principal and interest, property tax, insurance, HOA, PMI, and maintenance. Extra principal payments are left out here.</li>
           <li>Buy net worth assumes you sell at the end and pay selling costs.</li>
-          <li>
-            Income taxes are ignored on both sides: no mortgage interest deduction, and no capital gains tax on the investments or the home sale.
-          </li>
+          {tax.on ? (
+            <>
+              <li>
+                Taxes use {TAX_TABLES_YEAR} federal{place.state && ` and ${STATES[place.state].name}`} figures, rising with your fixed cost increase.{!place.state && ' Pick a state on Affordability to add its income tax.'} Interest counts on up to $750,000 of the loan. The federal
+                deduction for state and property tax is capped at about $41,000 through 2029 and $10,000 from 2030, as the law stands.
+              </li>
+              <li>Selling is taxed as if everything is sold that year. Spreading investment sales over several years usually costs less.</li>
+              <li>Only California's own rules for deducting mortgage interest are included. Other states that allow it would save an owner a little more.</li>
+            </>
+          ) : (
+            <li>Income taxes are left out on both sides.</li>
+          )}
         </ul>
       </Card>
     </div>
