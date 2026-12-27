@@ -1,3 +1,5 @@
+import { gainsTax, ownerTaxSaving, taxableHomeGain, TAX_TABLES_YEAR, type TaxInputs } from './taxes'
+
 /** All rates are annual and written as decimals (6.5% is 0.065). */
 export type HomeInputs = {
   price: number
@@ -147,6 +149,11 @@ export type RentBuyPoint = {
   rentNetWorth: number
   buyCostYear: number
   rentCostYear: number
+  /** Income tax saved that year by deducting interest and property tax. Already taken off the cost to own. */
+  taxSavedYear: number
+  /** Tax due on the home sale and investments if everything is sold that year. Already out of net worth. */
+  buyExitTax: number
+  rentExitTax: number
 }
 
 export type RentBuyResult = {
@@ -167,9 +174,9 @@ export const monthlySaved = (p: RentBuyPoint) => (p.buyCostYear - p.rentCostYear
  * When renting is ahead, the least that has to be invested each month to keep it there, in the
  * same unit as `monthlyInvest`. 0 when the upfront money is enough by itself.
  */
-export function leastToInvest(h: HomeInputs, r: RentInputs): number {
+export function leastToInvest(h: HomeInputs, r: RentInputs, t: TaxInputs | null = null): number {
   const rentAhead = (value: number) => {
-    const { points } = rentVsBuy(h, { ...r, monthlyInvest: { ...r.monthlyInvest, value } })
+    const { points } = rentVsBuy(h, { ...r, monthlyInvest: { ...r.monthlyInvest, value } }, t)
     const end = points[points.length - 1]
     return end.rentNetWorth >= end.buyNetWorth
   }
@@ -188,9 +195,10 @@ export function leastToInvest(h: HomeInputs, r: RentInputs): number {
  * Month-by-month simulation. Whoever's housing is cheaper invests a share of the difference, and the
  * renter invests a share of the down payment and closing costs on day one. What isn't invested is
  * spent and left out of net worth.
- * Ignores income taxes on both sides (mortgage interest deduction, capital gains).
+ * With `t`, owning costs less by the income tax it saves, and both sides pay tax on their gains.
+ * Without it, income taxes are ignored on both sides.
  */
-export function rentVsBuy(h: HomeInputs, r: RentInputs): RentBuyResult {
+export function rentVsBuy(h: HomeInputs, r: RentInputs, t: TaxInputs | null = null): RentBuyResult {
   const loan = loanAmount(h)
   const upfront = h.price * h.downPct + h.price * h.closingPct
   const upfrontInvested = portionOf(upfront, r.upfrontInvest)
@@ -207,10 +215,21 @@ export function rentVsBuy(h: HomeInputs, r: RentInputs): RentBuyResult {
   let fixedCostFactor = 1
   let buyPortfolio = 0
   let rentPortfolio = upfrontInvested
+  // What was put in, so only the growth is taxed.
+  let buyBasis = 0
+  let rentBasis = upfrontInvested
+  let taxSavedYear = 0
   let rentSpent = upfront - upfrontInvested
   let buySpent = 0
   let buyCostYear = 0
   let rentCostYear = 0
+
+  /** Tax on selling the home and both portfolios after `year` years. */
+  const exitTax = (year: number, basis: number, portfolio: number, soldNet: number | null) => {
+    if (!t) return 0
+    const home = soldNet === null ? 0 : taxableHomeGain(t, h.price, soldNet, year)
+    return gainsTax(t, home + (t.taxInvestments ? Math.max(0, portfolio - basis) : 0), (1 + r.costGrowth) ** year)
+  }
 
   const points: RentBuyPoint[] = [
     {
@@ -223,11 +242,21 @@ export function rentVsBuy(h: HomeInputs, r: RentInputs): RentBuyResult {
       rentNetWorth: rentPortfolio,
       buyCostYear: 0,
       rentCostYear: 0,
+      taxSavedYear: 0,
+      buyExitTax: 0,
+      rentExitTax: 0,
     },
   ]
   let breakEvenYear: number | null = null
 
   for (let m = 1; m <= Math.round(r.years * 12); m++) {
+    if (t && m % 12 === 1) {
+      const months = schedule.months.slice(m - 1, m + 11)
+      const interest = months.reduce((s, x) => s + x.interest, 0)
+      const owed = months.reduce((s, x) => s + x.balance + x.principal, 0) / 12
+      const year = (m - 1) / 12
+      taxSavedYear = ownerTaxSaving(t, { interest, propertyTax: assessed * h.propertyTaxRate, balance: owed }, TAX_TABLES_YEAR + year, fixedCostFactor)
+    }
     const sched = schedule.months[m - 1]
     const pi = sched ? sched.interest + sched.principal : 0
     const pmi = sched?.pmi ?? 0
@@ -238,7 +267,8 @@ export function rentVsBuy(h: HomeInputs, r: RentInputs): RentBuyResult {
       pmi +
       (assessed * h.propertyTaxRate) / 12 +
       ((h.insurancePerYear / 12) + h.hoaPerMonth) * fixedCostFactor +
-      (homeValue * r.maintenanceRate) / 12
+      (homeValue * r.maintenanceRate) / 12 -
+      taxSavedYear / 12
     const rentCost = rent + r.rentersInsurancePerMonth * fixedCostFactor
     buyCostYear += buyCost
     rentCostYear += rentCost
@@ -251,6 +281,8 @@ export function rentVsBuy(h: HomeInputs, r: RentInputs): RentBuyResult {
     const buyInvests = portionOf(buySaves, r.monthlyInvest)
     rentPortfolio += rentInvests
     buyPortfolio += buyInvests
+    rentBasis += rentInvests
+    buyBasis += buyInvests
     rentSpent += rentSaves - rentInvests
     buySpent += buySaves - buyInvests
 
@@ -259,9 +291,12 @@ export function rentVsBuy(h: HomeInputs, r: RentInputs): RentBuyResult {
     if (m % 12 === 0) {
       const year = m / 12
       const equity = homeValue - balance - homeValue * r.sellingPct
-      const buyNetWorth = equity + buyPortfolio
-      points.push({ year, homeValue, balance, equity, buyPortfolio, buyNetWorth, rentNetWorth: rentPortfolio, buyCostYear, rentCostYear })
-      if (breakEvenYear === null && buyNetWorth >= rentPortfolio) breakEvenYear = year
+      const buyExitTax = exitTax(year, buyBasis, buyPortfolio, homeValue * (1 - r.sellingPct))
+      const rentExitTax = exitTax(year, rentBasis, rentPortfolio, null)
+      const buyNetWorth = equity + buyPortfolio - buyExitTax
+      const rentNetWorth = rentPortfolio - rentExitTax
+      points.push({ year, homeValue, balance, equity, buyPortfolio, buyNetWorth, rentNetWorth, buyCostYear, rentCostYear, taxSavedYear, buyExitTax, rentExitTax })
+      if (breakEvenYear === null && buyNetWorth >= rentNetWorth) breakEvenYear = year
       buyCostYear = 0
       rentCostYear = 0
       rent *= 1 + r.rentGrowth

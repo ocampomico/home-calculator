@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import places from './data/places.json'
 import rates from './data/rates.json'
 import type { AutoField } from './engine/latest'
-import { STATES, useStore } from './state'
+import { playbookNumbers, STATES, useStore } from './state'
 import { Button, Num, Pct, Select, formatDate, usd } from './ui'
 
 const RATE_DATE = formatDate(rates.asOf, { month: 'short', day: 'numeric', year: 'numeric' })
@@ -136,6 +136,46 @@ export function IncomeField() {
         </Source>
       }
     />
+  )
+}
+
+/** Copies the household's numbers from Finance Playbook. Hidden unless it has some. */
+export function PlaybookButton() {
+  const { income, setIncome, usePlaybook: fill } = useStore()
+  const [found] = useState(playbookNumbers)
+  const [done, setDone] = useState(false)
+  if (!found) return null
+  const cashLeft = found.cash > 0 && income.downCash !== found.cash
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-2">
+      <Button
+        onClick={() => {
+          fill(found)
+          setDone(true)
+        }}
+      >
+        Use my Finance Playbook numbers
+      </Button>
+      <p className="text-xs text-muted" role="status">
+        {done ? (
+          <>
+            Filled in {usd(found.incomePerYear)} of income{found.state in STATES && `, ${STATES[found.state].name}`}
+            {found.debtPerMonth > 0 && `, ${usd(found.debtPerMonth)} a month of debt`}.
+            {cashLeft && (
+              <>
+                {' '}
+                Your {usd(found.cash)} in cash is left out, since some of it may be your emergency fund.{' '}
+                <button type="button" onClick={() => setIncome({ downCash: found.cash })} className="underline underline-offset-2 hover:text-ink">
+                  Use it for the down payment
+                </button>
+              </>
+            )}
+          </>
+        ) : (
+          `Income, state, debt payments, and filing status. Nothing leaves this browser.`
+        )}
+      </p>
+    </div>
   )
 }
 
