@@ -1,9 +1,9 @@
 import { affordable, type IncomeInputs } from './afford'
-import type { HomeInputs } from './mortgage'
+import type { HomeInputs, RentInputs } from './mortgage'
 
 /** Inputs filled in from published figures until they are typed over. */
 export const AUTO_HOME = ['rate', 'propertyTaxRate', 'insurancePerYear', 'prop13'] as const
-export type AutoField = (typeof AUTO_HOME)[number] | 'incomePerYear'
+export type AutoField = (typeof AUTO_HOME)[number] | 'incomePerYear' | 'rentPerMonth'
 
 export type Rates = { asOf: string; fixed30: number; fixed15: number }
 export type PlaceFigures = { name: string; propertyTax: number; insurance: number; income: number; rent: number; growth: number }
@@ -26,6 +26,7 @@ export function latestFigures(home: HomeInputs, place: Place, figures: PlaceFigu
     insurancePerYear: figures.insurance,
     prop13: place.state === 'CA',
     incomePerYear: figures.income,
+    rentPerMonth: figures.rent,
   }
 }
 
@@ -45,4 +46,14 @@ export function fillInputs(home: HomeInputs, income: IncomeInputs, edited: reado
   // Only a suggestion. The home price itself never moves unless the user sets it.
   // It has its own down payment, so it starts from the typed PMI rate.
   return { income: filledIncome, home: filled, comfortable: affordable({ ...filled, pmiRate: home.pmiRate }, filledIncome) }
+}
+
+export const fillRent = (rent: RentInputs, edited: readonly AutoField[], latest: ReturnType<typeof latestFigures>): RentInputs =>
+  edited.includes('rentPerMonth') ? rent : { ...rent, rentPerMonth: latest.rentPerMonth }
+
+/** Flags a year's rent above 10% or below 2.5% of the price, a loose range past which the two homes are probably not alike. */
+export function mismatch(rentPerMonth: number, price: number): 'rent' | 'price' | null {
+  if (price <= 0 || rentPerMonth <= 0) return null
+  const share = (rentPerMonth * 12) / price
+  return share > 0.1 ? 'rent' : share < 0.025 ? 'price' : null
 }

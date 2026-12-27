@@ -3,7 +3,7 @@ import places from './data/places.json'
 import rates from './data/rates.json'
 import type { Affordable, IncomeInputs } from './engine/afford'
 import type { HomeOption } from './engine/compareHomes'
-import { AUTO_HOME, fillInputs, latestFigures, latestRate, type AutoField, type Place, type PlaceFigures } from './engine/latest'
+import { AUTO_HOME, fillInputs, fillRent, latestFigures, latestRate, type AutoField, type Place, type PlaceFigures } from './engine/latest'
 import { loanAmount, type HomeInputs, type RentInputs } from './engine/mortgage'
 import { PLAYBOOK_KEY, readPlaybook, type PlaybookNumbers } from './engine/playbook'
 import type { RefiInputs } from './engine/refinance'
@@ -24,7 +24,8 @@ export const DEFAULT_HOME: HomeInputs = {
 }
 
 export const DEFAULT_RENT: RentInputs = {
-  rentPerMonth: 3_800,
+  // Follows the area median until one is typed.
+  rentPerMonth: 0,
   rentersInsurancePerMonth: 20,
   rentGrowth: 0.03,
   appreciation: 0.035,
@@ -73,7 +74,9 @@ type Saved = {
   edited: AutoField[]
 }
 const KEY = 'home-calculator:inputs'
-const AUTO: readonly AutoField[] = [...AUTO_HOME, 'incomePerYear']
+const AUTO: readonly AutoField[] = [...AUTO_HOME, 'incomePerYear', 'rentPerMonth']
+/** Rent every first visit used to start with, whatever the home cost. */
+const OLD_EXAMPLE_RENT = 3_800
 
 const isHome = (h: unknown): h is NamedHome =>
   !!h && typeof h === 'object' && ['price', 'downPct', 'propertyTaxRate', 'insurancePerYear', 'hoaPerMonth'].every((k) => typeof (h as Record<string, unknown>)[k] === 'number') && typeof (h as NamedHome).name === 'string'
@@ -83,13 +86,15 @@ export function hydrate(raw: unknown): Saved {
   const home = { ...DEFAULT_HOME, ...s.home }
   // Older saves don't say what was typed. Anything that differs from the old example values was.
   const edited = Array.isArray(s.edited) ? s.edited.filter((f) => AUTO.includes(f)) : AUTO_HOME.filter((f) => home[f] !== DEFAULT_HOME[f])
+  const rent = { ...DEFAULT_RENT, ...s.rent }
+  if (rent.rentPerMonth !== 0 && rent.rentPerMonth !== OLD_EXAMPLE_RENT && !edited.includes('rentPerMonth')) edited.push('rentPerMonth')
   const income = { ...DEFAULT_INCOME, ...s.income }
   const place = s.place && s.place.state in STATES ? { ...DEFAULT_PLACE, ...s.place } : DEFAULT_PLACE
   // A first visit starts at the comfortable price for a typical income. After that it is the user's.
   if (typeof s.home?.price !== 'number') home.price = fillInputs(home, income, edited, latestFigures(home, place, figuresFor(place), rates)).comfortable.price
   return {
     home,
-    rent: { ...DEFAULT_RENT, ...s.rent },
+    rent,
     income,
     place,
     tax: { ...DEFAULT_TAX, ...s.tax },
@@ -157,7 +162,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const filled = useMemo(() => {
     const figures = figuresFor(saved.place)
     const latest = latestFigures(saved.home, saved.place, figures, rates)
-    return { figures, latest, ...fillInputs(saved.home, saved.income, saved.edited, latest) }
+    return { figures, latest, rent: fillRent(saved.rent, saved.edited, latest), ...fillInputs(saved.home, saved.income, saved.edited, latest) }
   }, [saved])
 
   const { home, income } = filled
@@ -209,7 +214,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setSaved((s) => ({ ...s, home: { ...s.home, price, downPct: Math.round(downPct * 10_000) / 10_000 } }))
     },
     isEdited: (field) => saved.edited.includes(field),
-    useLatest: (field) => setSaved((s) => ({ ...s, edited: s.edited.filter((f) => f !== field) })),
+    useLatest: (field) =>
+      setSaved((s) => ({ ...s, edited: s.edited.filter((f) => f !== field), rent: field === 'rentPerMonth' ? { ...s.rent, rentPerMonth: 0 } : s.rent })),
     useAverages: (scope) =>
       setSaved((s) => {
         const edited = s.edited.filter((f) => f !== 'rate' && f !== 'propertyTaxRate' && f !== 'insurancePerYear')
@@ -219,7 +225,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return { ...s, home: { ...s.home, propertyTaxRate: propertyTax, insurancePerYear: insurance }, edited: [...edited, 'propertyTaxRate', 'insurancePerYear'] }
       }),
     setHome: (patch) => setSaved((s) => ({ ...s, home: { ...s.home, ...patch }, edited: markEdited(s.edited, patch) })),
-    setRent: (patch) => setSaved((s) => ({ ...s, rent: { ...s.rent, ...patch } })),
+    setRent: (patch) => setSaved((s) => ({ ...s, rent: { ...s.rent, ...patch }, edited: markEdited(s.edited, patch) })),
     setIncome: (patch) => setSaved((s) => ({ ...s, income: { ...s.income, ...patch }, edited: markEdited(s.edited, patch) })),
     setPlace: (place) => setSaved((s) => ({ ...s, place })),
     reset: () => setSaved(hydrate(null)),

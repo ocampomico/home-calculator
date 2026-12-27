@@ -8,7 +8,7 @@
   "propertyTax": 0.00901,
   "insurance": 1600,
   "income": 84780,
-  "rent": 1557,
+  "rent": 1371,
   "growth": 0.0447
  },
  "states": {
@@ -17,7 +17,7 @@
    "propertyTax": 0.00384,
    "insurance": 1720,
    "income": 67663,
-   "rent": 1121,
+   "rent": 864,
    "growth": 0.0372
   },
   "AK": {
@@ -25,7 +25,7 @@
    "propertyTax": 0.01056,
    "insurance": 1330,
    "income": 95220,
-   "rent": 1500,
+   "rent": 1346,
    "growth": 0.0403
   },
   "AZ": {
@@ -33,7 +33,7 @@
    "propertyTax": 0.00443,
    "insurance": 1300,
    "income": 82940,
-   "rent": 1698,
+   "rent": 1544,
    "growth": 0.0502
   },
   "AR": {
@@ -41,7 +41,7 @@
    "propertyTax": 0.005,
    "insurance": 1750,
    "income": 65588,
-   "rent": 1055,
+   "rent": 835,
    "growth": 0.0378
   },
   "CA": {
@@ -49,7 +49,7 @@
    "propertyTax": 0.01159,
    "insurance": 1710,
    "income": 102159,
-   "rent": 2160,
+   "rent": 1975,
    "growth": 0.054
   },
   "CO": {
@@ -57,7 +57,7 @@
    "propertyTax": 0.00519,
    "insurance": 2390,
    "income": 99729,
-   "rent": 1839,
+   "rent": 1720,
    "growth": 0.0495
   },
   "CT": {
@@ -65,7 +65,7 @@
    "propertyTax": 0.01586,
    "insurance": 1910,
    "income": 100056,
-   "rent": 1679,
+   "rent": 1461,
    "growth": 0.0414
   },
   "DE": {
@@ -73,7 +73,7 @@
    "propertyTax": 0.00487,
    "insurance": 1140,
    "income": 92520,
-   "rent": 1614,
+   "rent": 1405,
    "growth": 0.0414
   },
   "DC": {
@@ -81,7 +81,7 @@
    "propertyTax": 0.00672,
    "insurance": 1310,
    "income": 109505,
-   "rent": 2075,
+   "rent": 1970,
    "growth": 0.0584
   },
   "FL": {
@@ -89,7 +89,7 @@
    "propertyTax": 0.00802,
    "insurance": 2470,
    "income": 80846,
-   "rent": 1866,
+   "rent": 1723,
    "growth": 0.0533
   },
   "GA": {
@@ -97,7 +97,7 @@
    "propertyTax": 0.00773,
    "insurance": 1750,
    "income": 81847,
-   "rent": 1575,
+   "rent": 1367,
    "growth": 0.0427
   },
   "HI": {
@@ -105,7 +105,7 @@
    "propertyTax": 0.00265,
    "insurance": 1720,
    "income": 105013,
-   "rent": 2009,
+   "rent": 1866,
    "growth": 0.0463
   },
   "ID": {
@@ -113,7 +113,7 @@
    "propertyTax": 0.0042,
    "insurance": 1250,
    "income": 84234,
-   "rent": 1462,
+   "rent": 1327,
    "growth": 0.0521
   },
   "IL": {
@@ -121,7 +121,7 @@
    "propertyTax": 0.01921,
    "insurance": 1520,
    "income": 86676,
-   "rent": 1419,
+   "rent": 1228,
    "growth": 0.0341
   },
   "IN": {
@@ -129,7 +129,7 @@
    "propertyTax": 0.00738,
    "insurance": 1410,
    "income": 74516,
-   "rent": 1187,
+   "rent": 986,
    "growth": 0.0373
   },
   "IA": {
@@ -137,7 +137,7 @@
    "propertyTax": 0.01272,
    "insurance": 1620,
    "income": 76483,
-   "rent": 1026,
+   "rent": 866,
    "growth": 0.0365
   },
   "KS": {
@@ -145,7 +145,7 @@
    "propertyTax": 0.01245,
    "insurance": 2120,
    "income": 77824,
-   "rent": 1134,
+   "rent": 916,
    "growth": 0.0403
   },
   "KY": {
@@ -153,7 +153,7 @@
    "propertyTax": 0.00717,
    "insurance": 1540,
    "income": 66447,
-   "rent": 1072,
+   "rent": 877,
    "growth": 0.0392
   },
   "LA": {
@@ -161,7 +161,7 @@
    "propertyTax": 0.00547,
    "insurance": 2470,
    "income": 65139,
-   "rent": 1105,
+   "rent": 915,
    "growth": 0.035
   },
   "ME": {
@@ -169,7 +169,7 @@
    "propertyTax": 0.00919,
    "insurance": 1160,
    "income": 81760,
-   "rent": 1329,
+   "rent": 1171,
    "growth": 0.0527
   },
   "MD": {
@@ -177,7 +177,7 @@
    "propertyTax": 0.0098,
    "insurance": 1500,
    "income": 107700,
-   "rent": 1822,
+   "rent": 1618,
    "growth": 0.0416
   },
   "MA": {
@@ -185,7 +185,7 @@
    "propertyTax": 0.01012,
    "insurance": 1830,
    "income": 106539,
-   "rent": 1962,
+   "rent": 1753,
    "growth": 0.0511
   },
   "MI": {
@@ -193,7 +193,7 @@
    "propertyTax": 0.01174,
    "insurance": 1270,
    "income": 75832,
-   "rent": 1220,
+   "rent": 1038,
    "growth": 0.0365
   },
   "MN": {
@@ -201,7 +201,7 @@
    "propertyTax": 0.01041,
    "insurance": 2130,
    "income": 92297,
-   "rent": 1357,
+   "rent": 1243,
    "growth": 0.0425
   },
   "MS": {
@@ -209,7 +209,7 @@
    "propertyTax": 0.00648,
    "insurance": 1900,
    "income": 59346,
-   "rent": 1033,
+   "rent": 799,
    "growth": 0.0347
   },
   "MO": {
@@ -217,7 +217,7 @@
    "propertyTax": 0.0079,
    "insurance": 1810,
    "income": 75485,
-   "rent": 1142,
+   "rent": 923,
    "growth": 0.0404
   },
   "MT": {
@@ -225,7 +225,7 @@
    "propertyTax": 0.00689,
    "insurance": 1830,
    "income": 77099,
-   "rent": 1208,
+   "rent": 1080,
    "growth": 0.0521
   },
   "NE": {
@@ -233,7 +233,7 @@
    "propertyTax": 0.01313,
    "insurance": 2350,
    "income": 81614,
-   "rent": 1194,
+   "rent": 1042,
    "growth": 0.04
   },
   "NV": {
@@ -241,7 +241,7 @@
    "propertyTax": 0.00473,
    "insurance": 1080,
    "income": 85198,
-   "rent": 1692,
+   "rent": 1530,
    "growth": 0.0402
   },
   "NH": {
@@ -249,7 +249,7 @@
    "propertyTax": 0.01434,
    "insurance": 1260,
    "income": 106759,
-   "rent": 1742,
+   "rent": 1585,
    "growth": 0.0525
   },
   "NJ": {
@@ -257,7 +257,7 @@
    "propertyTax": 0.01818,
    "insurance": 1470,
    "income": 107797,
-   "rent": 1885,
+   "rent": 1715,
    "growth": 0.0482
   },
   "NM": {
@@ -265,7 +265,7 @@
    "propertyTax": 0.00633,
    "insurance": 1340,
    "income": 70342,
-   "rent": 1145,
+   "rent": 996,
    "growth": 0.0376
   },
   "NY": {
@@ -273,7 +273,7 @@
    "propertyTax": 0.01424,
    "insurance": 1410,
    "income": 89210,
-   "rent": 1704,
+   "rent": 1541,
    "growth": 0.0494
   },
   "NC": {
@@ -281,7 +281,7 @@
    "propertyTax": 0.00635,
    "insurance": 1460,
    "income": 77638,
-   "rent": 1412,
+   "rent": 1224,
    "growth": 0.0428
   },
   "ND": {
@@ -289,7 +289,7 @@
    "propertyTax": 0.00923,
    "insurance": 1640,
    "income": 81545,
-   "rent": 1071,
+   "rent": 972,
    "growth": 0.045
   },
   "OH": {
@@ -297,7 +297,7 @@
    "propertyTax": 0.01223,
    "insurance": 1280,
    "income": 74804,
-   "rent": 1155,
+   "rent": 940,
    "growth": 0.0352
   },
   "OK": {
@@ -305,7 +305,7 @@
    "propertyTax": 0.00761,
    "insurance": 2400,
    "income": 68441,
-   "rent": 1107,
+   "rent": 892,
    "growth": 0.0392
   },
   "OR": {
@@ -313,7 +313,7 @@
    "propertyTax": 0.00789,
    "insurance": 1270,
    "income": 86953,
-   "rent": 1629,
+   "rent": 1462,
    "growth": 0.0467
   },
   "PA": {
@@ -321,7 +321,7 @@
    "propertyTax": 0.01124,
    "insurance": 1220,
    "income": 81473,
-   "rent": 1329,
+   "rent": 1122,
    "growth": 0.0424
   },
   "RI": {
@@ -329,7 +329,7 @@
    "propertyTax": 0.01024,
    "insurance": 1940,
    "income": 91039,
-   "rent": 1531,
+   "rent": 1318,
    "growth": 0.0512
   },
   "SC": {
@@ -337,7 +337,7 @@
    "propertyTax": 0.00446,
    "insurance": 1500,
    "income": 73672,
-   "rent": 1395,
+   "rent": 1201,
    "growth": 0.0447
   },
   "SD": {
@@ -345,7 +345,7 @@
    "propertyTax": 0.01036,
    "insurance": 1880,
    "income": 80506,
-   "rent": 1089,
+   "rent": 953,
    "growth": 0.0449
   },
   "TN": {
@@ -353,7 +353,7 @@
    "propertyTax": 0.00457,
    "insurance": 1510,
    "income": 75875,
-   "rent": 1356,
+   "rent": 1159,
    "growth": 0.0458
   },
   "TX": {
@@ -361,7 +361,7 @@
    "propertyTax": 0.01322,
    "insurance": 2430,
    "income": 82625,
-   "rent": 1515,
+   "rent": 1331,
    "growth": 0.0465
   },
   "UT": {
@@ -369,7 +369,7 @@
    "propertyTax": 0.00504,
    "insurance": 1240,
    "income": 99311,
-   "rent": 1646,
+   "rent": 1511,
    "growth": 0.0479
   },
   "VT": {
@@ -377,7 +377,7 @@
    "propertyTax": 0.01506,
    "insurance": 1180,
    "income": 86018,
-   "rent": 1338,
+   "rent": 1195,
    "growth": 0.0476
   },
   "VA": {
@@ -385,7 +385,7 @@
    "propertyTax": 0.00711,
    "insurance": 1400,
    "income": 99322,
-   "rent": 1734,
+   "rent": 1554,
    "growth": 0.0469
   },
   "WA": {
@@ -393,7 +393,7 @@
    "propertyTax": 0.00811,
    "insurance": 1450,
    "income": 101946,
-   "rent": 1873,
+   "rent": 1733,
    "growth": 0.0521
   },
   "WV": {
@@ -401,7 +401,7 @@
    "propertyTax": 0.00513,
    "insurance": 1110,
    "income": 61340,
-   "rent": 921,
+   "rent": 699,
    "growth": 0.0343
   },
   "WI": {
@@ -409,7 +409,7 @@
    "propertyTax": 0.01204,
    "insurance": 1230,
    "income": 80213,
-   "rent": 1219,
+   "rent": 1063,
    "growth": 0.0418
   },
   "WY": {
@@ -417,7 +417,7 @@
    "propertyTax": 0.00556,
    "insurance": 1760,
    "income": 80894,
-   "rent": 1087,
+   "rent": 935,
    "growth": 0.0466
   }
  }
