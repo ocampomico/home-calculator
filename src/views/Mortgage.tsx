@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Legend, LineChart, type Series } from '../chart'
 import { amortize, byYear, firstMonth, loanAmount } from '../engine/mortgage'
+import { AverageButtons, InsuranceField, PriceField, PropertyTaxField, RateField } from '../fields'
 import { useStore } from '../state'
 import { Card, Grid, Hero, Num, Pct, Select, usd } from '../ui'
 
@@ -87,21 +88,23 @@ export function Mortgage() {
 
       <Card title="Home and loan">
         <Grid>
-          <Num label="Home price" prefix="$" value={home.price} onChange={(price) => setHome({ price })} />
+          <PriceField />
           <Pct label="Down payment" value={home.downPct} onChange={(downPct) => setHome({ downPct })} hint={usd(home.price * home.downPct)} />
-          <Pct label="Interest rate" value={home.rate} onChange={(rate) => setHome({ rate })} max={30} />
+          <RateField />
           <Select label="Term" value={String(home.termYears)} options={TERMS} onChange={(t) => setHome({ termYears: Number(t) })} />
-          <Pct label="Property tax rate" value={home.propertyTaxRate} onChange={(propertyTaxRate) => setHome({ propertyTaxRate })} max={10} hint="Per year, of the price" />
-          <Num label="Home insurance" prefix="$" suffix="/yr" value={home.insurancePerYear} onChange={(insurancePerYear) => setHome({ insurancePerYear })} />
+          <PropertyTaxField />
+          <InsuranceField />
           <Num label="HOA" prefix="$" suffix="/mo" value={home.hoaPerMonth} onChange={(hoaPerMonth) => setHome({ hoaPerMonth })} />
           <Pct
             label="PMI rate"
             value={home.pmiRate}
             onChange={(pmiRate) => setHome({ pmiRate })}
             max={5}
-            hint={home.downPct < 0.2 ? 'Per year, of the loan' : 'Not charged with 20% down'}
+            disabled={home.downPct >= 0.2}
+            hint={home.downPct < 0.2 ? 'Per year, of the loan' : 'None with 20% or more down'}
           />
         </Grid>
+        <AverageButtons />
       </Card>
 
       <Card title="Extra payments">

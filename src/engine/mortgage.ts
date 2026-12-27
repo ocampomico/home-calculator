@@ -15,6 +15,11 @@ export type HomeInputs = {
   closingPct: number
 }
 
+/** Part of some money to invest: a share of it from 0 to 1, or dollars up to all of it. */
+export type Portion = { unit: 'share' | 'dollars'; value: number }
+
+export const portionOf = (total: number, p: Portion) => (p.unit === 'share' ? total * p.value : Math.min(total, p.value))
+
 export type RentInputs = {
   rentPerMonth: number
   rentersInsurancePerMonth: number
@@ -26,6 +31,10 @@ export type RentInputs = {
   costGrowth: number
   sellingPct: number
   years: number
+  /** How much of the down payment and closing costs a renter invests. The rest is spent. */
+  upfrontInvest: Portion
+  /** How much of the monthly savings whoever has the cheaper housing invests. */
+  monthlyInvest: Portion
 }
 
 export const PROP13_CAP = 0.02
@@ -144,17 +153,47 @@ export type RentBuyResult = {
   points: RentBuyPoint[]
   /** First year buying is ahead, or null if renting stays ahead for the whole horizon. */
   breakEvenYear: number | null
+  /** Down payment and closing costs. */
   upfront: number
+  /** Money freed up over the whole period and not invested. */
+  rentSpent: number
+  buySpent: number
+}
+
+/** Average a renter saves on housing each month of that year. Negative when renting costs more. */
+export const monthlySaved = (p: RentBuyPoint) => (p.buyCostYear - p.rentCostYear) / 12
+
+/**
+ * When renting is ahead, the least that has to be invested each month to keep it there, in the
+ * same unit as `monthlyInvest`. 0 when the upfront money is enough by itself.
+ */
+export function leastToInvest(h: HomeInputs, r: RentInputs): number {
+  const rentAhead = (value: number) => {
+    const { points } = rentVsBuy(h, { ...r, monthlyInvest: { ...r.monthlyInvest, value } })
+    const end = points[points.length - 1]
+    return end.rentNetWorth >= end.buyNetWorth
+  }
+  if (rentAhead(0)) return 0
+  let low = 0
+  let high = r.monthlyInvest.value
+  for (let i = 0; i < 40; i++) {
+    const mid = (low + high) / 2
+    if (rentAhead(mid)) high = mid
+    else low = mid
+  }
+  return high
 }
 
 /**
- * Month-by-month simulation. Both sides spend the same each month: whoever's housing is cheaper
- * invests the difference, and the renter invests the down payment and closing costs on day one.
+ * Month-by-month simulation. Whoever's housing is cheaper invests a share of the difference, and the
+ * renter invests a share of the down payment and closing costs on day one. What isn't invested is
+ * spent and left out of net worth.
  * Ignores income taxes on both sides (mortgage interest deduction, capital gains).
  */
 export function rentVsBuy(h: HomeInputs, r: RentInputs): RentBuyResult {
   const loan = loanAmount(h)
   const upfront = h.price * h.downPct + h.price * h.closingPct
+  const upfrontInvested = portionOf(upfront, r.upfrontInvest)
   const schedule = amortize(h, 0)
   const monthlyGrowth = (rate: number) => (1 + rate) ** (1 / 12) - 1
   const gInvest = monthlyGrowth(r.investReturn)
@@ -167,7 +206,9 @@ export function rentVsBuy(h: HomeInputs, r: RentInputs): RentBuyResult {
   let rent = r.rentPerMonth
   let fixedCostFactor = 1
   let buyPortfolio = 0
-  let rentPortfolio = upfront
+  let rentPortfolio = upfrontInvested
+  let rentSpent = upfront - upfrontInvested
+  let buySpent = 0
   let buyCostYear = 0
   let rentCostYear = 0
 
@@ -204,8 +245,14 @@ export function rentVsBuy(h: HomeInputs, r: RentInputs): RentBuyResult {
 
     buyPortfolio *= 1 + gInvest
     rentPortfolio *= 1 + gInvest
-    if (buyCost > rentCost) rentPortfolio += buyCost - rentCost
-    else buyPortfolio += rentCost - buyCost
+    const rentSaves = Math.max(0, buyCost - rentCost)
+    const buySaves = Math.max(0, rentCost - buyCost)
+    const rentInvests = portionOf(rentSaves, r.monthlyInvest)
+    const buyInvests = portionOf(buySaves, r.monthlyInvest)
+    rentPortfolio += rentInvests
+    buyPortfolio += buyInvests
+    rentSpent += rentSaves - rentInvests
+    buySpent += buySaves - buyInvests
 
     homeValue *= 1 + gHome
 
@@ -222,5 +269,5 @@ export function rentVsBuy(h: HomeInputs, r: RentInputs): RentBuyResult {
       fixedCostFactor *= 1 + r.costGrowth
     }
   }
-  return { points, breakEvenYear, upfront }
+  return { points, breakEvenYear, upfront, rentSpent, buySpent }
 }

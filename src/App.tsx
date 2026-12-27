@@ -2,17 +2,19 @@ import { useEffect, useRef, useState } from 'react'
 import { StoreProvider, useStore } from './state'
 import { ThemeSwitch } from './theme'
 import { Disclaimer } from './ui'
+import { Afford } from './views/Afford'
 import { Mortgage } from './views/Mortgage'
 import { RentVsBuy } from './views/RentVsBuy'
 
 const TABS = [
+  { id: 'afford', label: 'Affordability', blurb: 'Start with your income to get a home price you can live with.' },
   { id: 'mortgage', label: 'Mortgage', blurb: 'Your monthly payment, when PMI ends, and what extra payments save.' },
-  { id: 'rentvsbuy', label: 'Rent vs Buy', blurb: 'Which leaves you with more, and how long you need to stay for buying to win.' },
+  { id: 'rentvsbuy', label: 'Rent vs Buy', blurb: 'Which puts you further ahead, and how long you need to stay for buying to win.' },
 ] as const
 
 type TabId = (typeof TABS)[number]['id']
 
-const tabFromHash = (): TabId => TABS.find((t) => `#${t.id}` === window.location.hash)?.id ?? 'mortgage'
+const tabFromHash = (): TabId => TABS.find((t) => `#${t.id}` === window.location.hash)?.id ?? 'afford'
 
 function ResetInputs() {
   const { reset } = useStore()
@@ -49,7 +51,7 @@ function ResetInputs() {
       onKeyDown={(e) => e.key === 'Escape' && close()}
     >
       <p className="font-medium">Reset to the defaults?</p>
-      <p id="reset-inputs-note" className="mt-1 text-[13px] text-muted">Every number you entered is replaced with the starting example.</p>
+      <p id="reset-inputs-note" className="mt-1 text-[13px] text-muted">Every number you entered is cleared and the latest figures come back.</p>
       <div className="mt-3 flex flex-wrap gap-2 whitespace-nowrap">
         <button
           type="button"
@@ -146,6 +148,7 @@ export default function App() {
             </header>
 
             {tab === 'mortgage' && <Mortgage />}
+            {tab === 'afford' && <Afford goToMortgage={() => goTo('mortgage')} />}
             {tab === 'rentvsbuy' && <RentVsBuy goToMortgage={() => goTo('mortgage')} />}
           </main>
 
