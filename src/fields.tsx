@@ -92,25 +92,32 @@ export function RentField() {
   )
 }
 
+/** The home price, against what the household's income supports. */
 export function PriceField() {
-  const { home, setHome, comfortable, applyComfortable } = useStore()
+  const { home, setHome, comfortable, isEdited } = useStore()
+  const over = home.price - comfortable.price
+  const whose = isEdited('incomePerYear') ? 'your' : 'a typical'
   return (
     <Num
       label="Home price"
       prefix="$"
       value={home.price}
       onChange={(price) => setHome({ price })}
-      hint={
-        home.price === comfortable.price && home.downPct > comfortable.downPct - 0.0001 ? (
-          'Comfortable for your income'
-        ) : (
-          <button type="button" onClick={applyComfortable} className="text-left underline underline-offset-2 hover:text-ink">
-            Use your comfortable price, {usd(comfortable.price)} with {usd(comfortable.price * comfortable.downPct)} down
-          </button>
-        )
-      }
+      hint={comfortable.price <= 0 ? undefined : over > 0 ? `${usd(over)} above ${whose} comfortable price` : `Within ${whose} comfortable price`}
     />
   )
+}
+
+export function DownPaymentField() {
+  const { home, setHome } = useStore()
+  return <Pct label="Down payment" value={home.downPct} onChange={(downPct) => setHome({ downPct })} hint={usd(home.price * home.downPct)} />
+}
+
+const TERMS = ['30', '20', '15', '10'].map((t) => ({ value: t, label: `${t} years` }))
+
+export function TermField() {
+  const { home, setHome } = useStore()
+  return <Select label="Loan term" value={String(home.termYears)} options={TERMS} onChange={(t) => setHome({ termYears: Number(t) })} />
 }
 
 export function DownCashField() {

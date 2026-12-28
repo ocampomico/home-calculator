@@ -2,46 +2,33 @@
 
 A mortgage, affordability, and rent-vs-buy calculator that runs in the browser. Live at https://www.ocampomico.com/tools/homecalculator/
 
-![Home Calculator showing the Affordability tab with the default inputs](docs/screenshot.png)
+![Home Calculator showing the What can I afford? tab](docs/screenshot.png)
 
 Everything runs in the browser. Inputs are stored in `localStorage` only; nothing is sent to a server.
 
 ## Calculators
 
-### Affordability
+### What can I afford?
 
-The first step. Household income gives a comfortable home price, which can be sent to the Mortgage tab. The price there only changes when you set it.
-
-- The full monthly payment (principal and interest, property tax, insurance, HOA, PMI) is capped at 28% of gross monthly income, and at 36% together with other debt payments. Whichever limit is lower sets the price. Both percentages can be changed.
-- The price is solved directly from that payment and rounded down to the nearest $1,000, so the payment stays inside the limit.
-- Until you enter how much cash you have, the down payment is assumed to be 20% of the price. With a cash amount, PMI is added once the cash drops below 20%.
-- Closing costs (2% of the price by default) are shown as extra cash needed, not taken out of the down payment.
-- It can also work backwards: the income needed for the home price set in the Mortgage tab.
-
-### Mortgage
-
-- Fixed-rate loan with a 30, 20, 15, or 10 year term. Defaults: 20% down, 2% closing costs, no HOA, no extra principal.
-- The monthly payment is broken into principal and interest, property tax (price times the tax rate), insurance, HOA, and PMI.
-- PMI is charged only when the down payment is under 20%, at 0.5% of the original loan per year by default. It drops off once the balance reaches 78% of the original price, and the tab shows when that happens.
-- Shows total interest, the payoff date, and how much sooner extra principal payments finish the loan. Includes a balance chart and a year-by-year amortization table.
+- Household income gives a comfortable home price. The full monthly payment (principal and interest, property tax, insurance, HOA, PMI) is capped at 28% of gross monthly income, and at 36% together with other debt payments. Whichever limit is lower sets the price, rounded down to the nearest $1,000. Both can be changed.
+- The home being looked at has its own price, which only changes when you set it. It shows the monthly payment and the income it takes.
+- Until you enter how much cash you have, the down payment is assumed to be 20% of the price. PMI is charged under 20% down, at 0.5% of the original loan per year by default, and drops off once the balance reaches 78% of the original price.
+- A second home can be added next to the first, with the payment, cash to buy, income needed, and what each costs after selling. Income taxes are left out there.
+- "Pay it off early" shows total interest, the payoff date, what extra principal saves, a balance chart, and a year-by-year table.
 
 ### Rent vs Buy
 
-Simulates both paths month by month over a chosen number of years (10 by default).
+Asks for rent, home price, down payment, and years, and how much of the monthly difference gets invested. Buying and renting then sit side by side with the monthly cost, what is invested, what is left to spend, and the net worth, along with the rent where the winner changes. Everything else is under Assumptions. Both paths are simulated month by month over the years chosen (10 by default).
 
 - Income taxes are counted on both sides and can be switched off: the tax an owner saves by deducting mortgage interest and property tax, and the tax on investment gains and the home sale.
-- Lists the closest rent, stay, appreciation, return, or mortgage rate that would change the answer.
+- Lists the closest stay, appreciation, return, or mortgage rate that would change the answer.
 - Buying costs: loan payment, PMI, property tax on the assessed value, insurance and HOA, and maintenance (1% of the home's value per year).
 - Renting costs: rent (the area median, without utilities, until you type yours) and renter's insurance ($20 a month).
 - Default growth rates: rent 3% a year, home value 3.5%, insurance and HOA 3%, investments 7%. Rent, property tax, and the fixed costs step up once a year; home value and investments grow monthly.
-- Whichever side has cheaper housing that month can invest the difference, and the renter can invest the down payment and closing costs on day one. Two settings, in percent or dollars, control how much is invested. What is not invested counts as spent and is left out of net worth, and a table shows how much that is.
+- Whichever side has cheaper housing that month can invest the difference, and the renter can invest the down payment and closing costs on day one. Two settings, in percent or dollars, control how much is invested. What is not invested counts as spent and is left out of net worth, and the total is shown under the answer.
 - Net worth for buying is the home value minus the loan balance minus 6% selling costs, plus any investments. Net worth for renting is the investment balance. Both are after the tax due on selling, when taxes are on.
 - Shows the break-even year and a year-by-year table. When renting is ahead, it says how much of the monthly savings has to be invested to stay ahead.
 - Optional California Prop 13 cap: the assessed value grows at most 2% a year. It is on by default for California.
-
-### Compare homes
-
-Two homes side by side, with the payment, cash to buy, income needed, and what each costs after selling. Loan terms come from the Mortgage tab, and growth and selling costs from Rent vs Buy. Income taxes are left out.
 
 ### Refinance
 
@@ -57,7 +44,7 @@ Mortgage rate, property tax by state and county, home insurance, rent, and media
 
 ### Finance Playbook link
 
-A button on Affordability fills in income, state, debt payments, and filing status from [Finance Playbook](https://github.com/ocampomico/finance-playbook) if it has been used in the same browser.
+A button on the first tab fills in income, state, debt payments, and filing status from [Finance Playbook](https://github.com/ocampomico/finance-playbook) if it has been used in the same browser.
 
 ## Local development
 
@@ -80,10 +67,10 @@ Production builds assume the app is served from `/tools/homecalculator/`. Set `B
 - `src/engine/mortgage.ts`: pure calculation engine (payment, amortization, PMI, rent vs buy). No UI imports; covered by `mortgage.test.ts`.
 - `src/engine/afford.ts`: home price from income, and income from home price. Covered by `afford.test.ts`.
 - `src/engine/taxes.ts`: income tax saved by owning, and tax on gains. Covered by `taxes.test.ts`.
-- `src/engine/flips.ts`, `compareHomes.ts`, `refinance.ts`, `playbook.ts`: what would change the answer, Compare homes, Refinance, and the Finance Playbook link. Covered by `tools.test.ts`.
+- `src/engine/flips.ts`, `compareHomes.ts`, `refinance.ts`, `playbook.ts`: the rent where both sides tie and what would change the answer, the second home, Refinance, and the Finance Playbook link. Covered by `tools.test.ts`.
 - `src/engine/latest.ts`: decides which inputs use published figures and which use what was typed. Covered by `latest.test.ts`.
 - `src/data/`: the published figures.
-- `src/views/`: one file per tab.
+- `src/views/`: one file per tab, plus `Loan.tsx` and `SecondHome.tsx`, which are parts of the first.
 - `src/state.tsx`: inputs, defaults, and persistence.
 
 ## Data updates

@@ -3,21 +3,18 @@ import { StoreProvider, useStore } from './state'
 import { ThemeSwitch } from './theme'
 import { Disclaimer } from './ui'
 import { Afford } from './views/Afford'
-import { Homes } from './views/Homes'
-import { Mortgage } from './views/Mortgage'
 import { Refinance } from './views/Refinance'
 import { RentVsBuy } from './views/RentVsBuy'
 
 const TABS = [
-  { id: 'afford', label: 'Affordability', blurb: 'Start with your income to get a home price you can live with.' },
-  { id: 'mortgage', label: 'Mortgage', blurb: 'Your monthly payment, when PMI ends, and what extra payments save.' },
-  { id: 'rentvsbuy', label: 'Rent vs Buy', blurb: 'Which puts you further ahead, and how long you need to stay for buying to win.' },
-  { id: 'homes', label: 'Compare homes', blurb: 'Two homes side by side, from the monthly payment to what each costs in the end.' },
-  { id: 'refinance', label: 'Refinance', blurb: 'Whether a lower rate is worth the closing costs, and when it pays them back.' },
+  { id: 'afford', label: 'What can I afford?', blurb: 'A home price that fits your income, and what it costs each month.' },
+  { id: 'rentvsbuy', label: 'Rent vs Buy', blurb: 'Which leaves you with more money.' },
+  { id: 'refinance', label: 'Refinance', blurb: 'Whether a lower rate is worth the closing costs.' },
 ] as const
 
 type TabId = (typeof TABS)[number]['id']
 
+// Mortgage and Compare homes were tabs of their own, and old links to them still work.
 const tabFromHash = (): TabId => TABS.find((t) => `#${t.id}` === window.location.hash)?.id ?? 'afford'
 
 function ResetInputs() {
@@ -126,7 +123,7 @@ export default function App() {
                         e.preventDefault()
                         goTo(t.id)
                       }}
-                      className={`flex min-h-14 items-center justify-center border-t-2 text-center text-[11px] leading-tight max-[359px]:text-[9px] lg:min-h-0 lg:justify-start lg:text-left lg:rounded-lg lg:border-0 lg:px-3 lg:py-2 lg:text-sm ${
+                      className={`flex min-h-14 items-center justify-center border-t-2 text-center text-[11px] leading-tight lg:min-h-0 lg:justify-start lg:text-left lg:rounded-lg lg:border-0 lg:px-3 lg:py-2 lg:text-sm ${
                         on ? 'border-ink font-semibold text-ink lg:bg-accent-soft lg:font-medium' : 'border-transparent text-muted hover:text-ink'
                       }`}
                     >
@@ -143,22 +140,20 @@ export default function App() {
           <ThemeSwitch />
         </aside>
 
-        <div className="min-w-0 pt-2 pb-28 lg:py-8">
+        <div className="min-w-0 pt-2 pb-36 lg:pt-8 lg:pb-24">
           {/* The heading sits inside main so the skip link lands on it. */}
-          <main id="main" tabIndex={-1} className="max-w-4xl outline-none">
+          <main id="main" tabIndex={-1} className="outline-none">
             <header className="mb-6">
               <h1 className="text-2xl font-semibold tracking-tight">{active.label}</h1>
               <p className="mt-1 text-sm text-muted">{active.blurb}</p>
             </header>
 
-            {tab === 'mortgage' && <Mortgage />}
-            {tab === 'afford' && <Afford goToMortgage={() => goTo('mortgage')} />}
-            {tab === 'rentvsbuy' && <RentVsBuy goToMortgage={() => goTo('mortgage')} />}
-            {tab === 'homes' && <Homes goToMortgage={() => goTo('mortgage')} />}
+            {tab === 'afford' && <Afford />}
+            {tab === 'rentvsbuy' && <RentVsBuy goToAfford={() => goTo('afford')} />}
             {tab === 'refinance' && <Refinance />}
           </main>
 
-          <footer className="mt-8 max-w-4xl space-y-1">
+          <footer className="mt-8 space-y-1">
             <Disclaimer />
             <p className="text-xs text-muted">Your inputs are saved in this browser only. Nothing is sent to a server.</p>
           </footer>
