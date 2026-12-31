@@ -87,12 +87,14 @@ export function amortize(h: HomeInputs, extraPerMonth = h.extraPerMonth): Schedu
   for (let n = 1; balance > 0.005 && n <= cap; n++) {
     const pmi = pmiMonthly && balance > h.price * PMI_DROP_LTV ? pmiMonthly : 0
     const interest = balance * r
-    const principal = Math.min(balance, payment - interest + Math.max(0, extraPerMonth))
+    const due = payment - interest + Math.max(0, extraPerMonth)
+    // Floating point error can leave a fraction of a cent after the last payment, so that payment clears it
+    const principal = balance - due <= 0.005 ? balance : due
     balance -= principal
     totalInterest += interest
     totalPmi += pmi
     if (pmi) pmiLastMonth = n
-    months.push({ n, interest, principal, pmi, balance: Math.max(0, balance) })
+    months.push({ n, interest, principal, pmi, balance })
   }
   return { payment, months, totalInterest, totalPmi, pmiLastMonth }
 }
